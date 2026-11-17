@@ -14,6 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 @Database(
     entities = [NoteEntity::class, CategoryEntity::class, NoteImageEntity::class, TodoEntity::class],
+    // v11 → v12: 给 notes 加 last_viewed_at / sync_id (每日回顾 + WebDAV 同步)
     // v10 → v11: 添加 todos 表（待办任务）
     // v9 → v10: 给 notes 加 tags / reminder_time / priority / created_at 索引,
     //           给 note_images 加 position 索引 (手动 MIGRATION_9_10)
@@ -22,7 +23,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     // F15: v6 → v7 给 notes 加 reminder_repeat 字段
     // F2: v5 → v6 给 notes 加 deleted_at 字段
     // P98: v4 → v5 给 notes.category_id 加外键
-    version = 11,
+    version = 12,
     // P110-FIX: 移除所有 AutoMigration, 改用手动 Migration。
     // 原因: AutoMigration 需要历史 schema JSON (5.json/6.json/7.json/8.json)
     // 做对比验证, 但项目首次 build 时这些文件不存在, 编译会失败。
@@ -101,6 +102,32 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_todos_reminder_time` ON `todos` (`reminder_time`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_todos_created_at` ON `todos` (`created_at`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_todos_is_completed` ON `todos` (`is_completed`)")
+            }
+        }
+
+        /**
+         * v11 → v12: 给 notes 加 last_viewed_at / sync_id 字段。
+         * - last_viewed_at: 每日回顾按"多久没看"加权;
+         * - sync_id: WebDAV 远端文件名的稳定标识, 避免多设备自增 id 冲突。
+         * 老数据两列均为 NULL, 首次同步时自动补 sync_id。
+         */
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `notes` ADD COLUMN `last_viewed_at` INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE `notes` ADD COLUMN `sync_id` TEXT DEFAULT NULL")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_last_viewed_at` ON `notes` (`last_viewed_at`)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_notes_sync_id` ON `notes` (`sync_id`)")
+            }
+        }
+
+        /**
+         * v12 → v11: 降级时仅移除新增索引 (SQLite 旧版本不支持 DROP COLUMN),
+         * 多余列由旧版 Room 忽略, 保证用户安装旧 APK 不崩溃。
+         */
+        private val MIGRATION_12_11 = object : Migration(12, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS `index_notes_last_viewed_at`")
+                db.execSQL("DROP INDEX IF EXISTS `index_notes_sync_id`")
             }
         }
 
@@ -202,8 +229,8 @@ abstract class AppDatabase : RoomDatabase() {
                 // 注册所有版本间的迁移。顺序无所谓, Room 会自动选择路径。
                 .addMigrations(
                     MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
-                    MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_10,
-                    MIGRATION_10_9
+                    MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
+                    MIGRATION_11_10, MIGRATION_10_9, MIGRATION_12_11
                 )
                 // 启用 SQLite 外键约束, 保护 category_id 引用完整性
                 .addCallback(object : Callback() {

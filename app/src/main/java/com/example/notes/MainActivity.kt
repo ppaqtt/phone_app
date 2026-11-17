@@ -19,6 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
 import com.example.notes.nav.NotesNavGraph
+import com.example.notes.share.ShareIntentParser
+import com.example.notes.share.SharedContent
 import com.example.notes.ui.screens.AboutLegalScreen
 import com.example.notes.ui.screens.AppLockScreen
 import com.example.notes.ui.screens.PermissionIntroScreen
@@ -40,8 +42,12 @@ import timber.log.Timber
 
 class MainActivity : AppCompatActivity() {
 
+    /** v12: 系统分享 / 划词分享内容 (onNewIntent 时更新, Compose 可观察) */
+    private val sharedContentState = mutableStateOf<SharedContent?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        sharedContentState.value = ShareIntentParser.parse(intent)
 
         // F20: 运行时安全检测 (后台线程, 不阻塞 UI)
         lifecycleScope.launch(Dispatchers.IO) {
@@ -123,7 +129,9 @@ class MainActivity : AppCompatActivity() {
                             content = {
                                 NotesNavGraph(
                                     viewModel = viewModel,
-                                    widgetIntent = widgetIntent
+                                    widgetIntent = widgetIntent,
+                                    sharedContent = sharedContentState.value,
+                                    onShareConsumed = { sharedContentState.value = null }
                                 )
                             }
                         )
@@ -131,6 +139,16 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * v12: 应用已在前台时, 其他应用再次分享会走这里 (配合 launchMode=singleTop),
+     * 避免每次分享都新开一个 MainActivity 实例。
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        sharedContentState.value = ShareIntentParser.parse(intent)
     }
 
     /** 解析进入 Activity 的 Intent, 仅识别指向隐私政策的深链接 */

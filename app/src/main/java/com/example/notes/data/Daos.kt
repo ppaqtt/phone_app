@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -46,6 +47,30 @@ interface NoteDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun update(note: NoteEntity)
+
+    /**
+     * v12: 真正的 UPDATE (不是 REPLACE)。
+     * REPLACE 会先 DELETE 再 INSERT, 触发 note_images 的 ON DELETE CASCADE,
+     * 导致编辑 / 同步时关联图片被清空。同步回写必须走这个。
+     */
+    @Update
+    suspend fun updateRow(note: NoteEntity)
+
+    /** v12: 打开笔记时更新最近查看时间 (每日回顾加权) */
+    @Query("UPDATE notes SET last_viewed_at = :timestamp WHERE id = :id")
+    suspend fun markViewed(id: Long, timestamp: Long = System.currentTimeMillis())
+
+    /** v12: WebDAV 同步 —— 含回收站笔记 (删除也要以墓碑形式同步) */
+    @Query("SELECT * FROM notes")
+    suspend fun getAllIncludingDeleted(): List<NoteEntity>
+
+    /** v12: 按稳定同步 id 查找 */
+    @Query("SELECT * FROM notes WHERE sync_id = :syncId LIMIT 1")
+    suspend fun findBySyncId(syncId: String): NoteEntity?
+
+    /** v12: 首次同步时为老笔记补 sync_id */
+    @Query("UPDATE notes SET sync_id = :syncId WHERE id = :id")
+    suspend fun setSyncId(id: Long, syncId: String)
 
     @Delete
     suspend fun delete(note: NoteEntity)
@@ -177,6 +202,10 @@ interface CategoryDao {
     @Query("SELECT * FROM categories ORDER BY created_at ASC")
     fun observeAll(): Flow<List<CategoryEntity>>
 
+    /** v12: WebDAV 同步时按名称查找分类, 避免跨设备 id 不一致 */
+    @Query("SELECT * FROM categories WHERE name = :name LIMIT 1")
+    suspend fun findByName(name: String): CategoryEntity?
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(category: CategoryEntity): Long
 
@@ -231,6 +260,10 @@ interface NoteImageDao {
 
     @Query("SELECT * FROM note_images WHERE noteId = :noteId ORDER BY position ASC")
     fun observeByNote(noteId: Long): Flow<List<NoteImageEntity>>
+
+    /** v12: 附件中心 —— 全库图片附件 (响应式) */
+    @Query("SELECT * FROM note_images ORDER BY noteId ASC, position ASC")
+    fun observeAllImages(): Flow<List<NoteImageEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(image: NoteImageEntity): Long

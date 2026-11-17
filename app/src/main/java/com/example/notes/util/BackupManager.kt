@@ -104,6 +104,8 @@ object BackupManager {
                 color = it.color,
                 reminderTime = it.reminderTime,
                 reminderRepeat = it.reminderRepeat,
+                lastViewedAt = it.lastViewedAt,
+                syncId = it.syncId,
                 createdAt = it.createdAt,
                 updatedAt = it.updatedAt
             )

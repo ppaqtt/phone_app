@@ -521,6 +521,8 @@ fun NoteEditScreen(
                     )
                     lastSaved = nwc.note
                     loaded = true
+                    // v12: 记录查看时间, 供每日回顾按"多久没看"加权
+                    viewModel.markViewed(nwc.note.id)
                     undoRedo.clear()
                     undoRedo.record(NoteSnapshot(title, content.text, color, isPinned, categoryId, tags, reminderTime))
                 }

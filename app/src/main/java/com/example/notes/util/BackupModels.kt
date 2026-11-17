@@ -50,6 +50,13 @@ data class NoteBackup(
      * F15: 提醒重复模式。默认 "NONE" 保证与 v1 老备份文件兼容。
      */
     val reminderRepeat: String = "NONE",
+    /**
+     * v12: 最近查看时间与 WebDAV 同步标识。
+     * 默认 null 保证老备份文件仍可导入; 带上它们可让"备份 → 恢复"后
+     * 继续用同一份远端文件同步, 避免产生重复笔记。
+     */
+    val lastViewedAt: Long? = null,
+    val syncId: String? = null,
     val createdAt: Long,
     val updatedAt: Long
 )

@@ -24,6 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -99,7 +102,10 @@ fun NotesListScreen(
     onOpenSettings: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenStats: () -> Unit,
-    onOpenTodos: () -> Unit
+    onOpenTodos: () -> Unit,
+    onOpenGraph: () -> Unit,
+    onOpenAttachments: () -> Unit,
+    onOpenReview: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
@@ -239,6 +245,31 @@ fun NotesListScreen(
                                 onClick = {
                                     showMoreMenu = false
                                     onOpenTodos()
+                                }
+                            )
+                            // v12: 关系图谱 / 附件中心 / 每日回顾
+                            DropdownMenuItem(
+                                text = { Text("关系图谱") },
+                                leadingIcon = { Icon(Icons.Filled.AccountTree, contentDescription = "关系图谱") },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onOpenGraph()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("附件中心") },
+                                leadingIcon = { Icon(Icons.Filled.AttachFile, contentDescription = "附件中心") },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onOpenAttachments()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("每日回顾") },
+                                leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = "每日回顾") },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onOpenReview()
                                 }
                             )
                         }

@@ -2,6 +2,8 @@ package com.example.notes.repository
 
 import com.example.notes.data.CategoryDao
 import com.example.notes.data.CategoryEntity
+import com.example.notes.data.AttachmentItem
+import com.example.notes.data.AttachmentKind
 import com.example.notes.data.NoteDao
 import com.example.notes.data.NoteEntity
 import com.example.notes.data.NoteImageDao
@@ -10,11 +12,16 @@ import com.example.notes.data.NoteStatsRow
 import com.example.notes.data.NoteWithCategory
 import com.example.notes.data.NoteWithCategoryAndImages
 import com.example.notes.util.BackupPayload
+import android.net.Uri
 import androidx.room.RoomDatabase
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import timber.log.Timber
+
+/** 正文里音频附件的 Markdown 语法: [音频](content://...) */
+private val AUDIO_LINK_REGEX = Regex("\\[音频\\]\\(([^)]+)\\)")
 
 /**
  * Single source of truth for the UI layer. The ViewModel never talks to the
@@ -53,13 +60,18 @@ class NotesRepository(
         if (query.isBlank()) noteDao.observeAll() else noteDao.search(query)
 
     suspend fun saveNote(note: NoteEntity): Long {
+        val now = System.currentTimeMillis()
         return if (note.id == 0L) {
-            noteDao.insert(note.copy(updatedAt = System.currentTimeMillis()))
+            noteDao.insert(note.copy(updatedAt = now))
         } else {
-            noteDao.update(note.copy(updatedAt = System.currentTimeMillis()))
+            // v12: 用真正的 UPDATE, 避免 REPLACE 的 DELETE 触发 note_images 级联删除
+            noteDao.updateRow(note.copy(updatedAt = now))
             note.id
         }
     }
+
+    /** v12: 打开笔记时记录查看时间 (每日回顾加权依据) */
+    suspend fun markViewed(id: Long) = noteDao.markViewed(id)
 
     suspend fun deleteNote(note: NoteEntity) = noteDao.delete(note)
 
@@ -68,14 +80,21 @@ class NotesRepository(
      * 30 天内可在回收站恢复, 30 天后由 [TrashJanitor] 真删。
      * 用"真删"路径只在"回收站永久删除"按钮和备份清空时使用。
      */
-    suspend fun deleteNote(id: Long) = noteDao.softDelete(id)
+    suspend fun deleteNote(id: Long) {
+        noteDao.softDelete(id)
+        // v12: 软删除也要更新 updated_at, 否则 WebDAV 增量同步漏掉墓碑
+        noteDao.touch(id)
+    }
 
     /**
      * F2: 真正从数据库删除一条笔记 (硬删除), 关联 note_images 通过
      * 外键 CASCADE 自动级联删除。
      */
     suspend fun permanentDeleteNote(id: Long) = noteDao.permanentDelete(id)
-    suspend fun togglePin(id: Long, pinned: Boolean) = noteDao.setPinned(id, pinned)
+    suspend fun togglePin(id: Long, pinned: Boolean) {
+        noteDao.setPinned(id, pinned)
+        noteDao.touch(id)
+    }
 
     /**
      * P97: 获取笔记及其图片的快照, 用于删除-撤销逻辑。
@@ -92,7 +111,10 @@ class NotesRepository(
      */
     suspend fun restoreNoteFromSnapshot(snapshot: NoteWithCategoryAndImages) {
         database.withTransaction {
-            val restored = snapshot.note.copy(deletedAt = null)
+            val restored = snapshot.note.copy(
+                deletedAt = null,
+                updatedAt = System.currentTimeMillis()
+            )
             noteDao.insertWithId(restored)
             noteImageDao.deleteByNote(snapshot.note.id)
             val images = snapshot.images.map { it.copy(id = 0) }
@@ -100,9 +122,21 @@ class NotesRepository(
         }
     }
 
-    suspend fun setPriority(id: Long, priority: Int) = noteDao.setPriority(id, priority)
-    suspend fun setTags(id: Long, tags: String) = noteDao.setTags(id, tags)
-    suspend fun moveToCategory(id: Long, categoryId: Long?) = noteDao.setCategory(id, categoryId)
+    suspend fun setPriority(id: Long, priority: Int) {
+        noteDao.setPriority(id, priority)
+        noteDao.touch(id)
+    }
+
+    /** v12: 标签变更也刷新 updated_at, 否则 WebDAV 增量同步会漏掉 */
+    suspend fun setTags(id: Long, tags: String) {
+        noteDao.setTags(id, tags)
+        noteDao.touch(id)
+    }
+
+    suspend fun moveToCategory(id: Long, categoryId: Long?) {
+        noteDao.setCategory(id, categoryId)
+        noteDao.touch(id)
+    }
 
     suspend fun getAllNotesForSync(): List<NoteEntity> = noteDao.getAllNotesForSync()
 
@@ -119,6 +153,7 @@ class NotesRepository(
     suspend fun updateReminder(id: Long, reminderTime: Long, repeat: String) {
         noteDao.updateReminderTime(id, reminderTime)
         noteDao.setReminderRepeat(id, repeat)
+        noteDao.touch(id)
     }
 
     /**
@@ -233,6 +268,91 @@ class NotesRepository(
 
     suspend fun deleteNoteImage(image: NoteImageEntity) = noteImageDao.delete(image)
 
+    // --- Attachments Center (v12) ---------------------------------------
+
+    /**
+     * 全库附件: 图片 (note_images) + 音频 (正文 `[音频](uri)`)。
+     * 只列未删除笔记; 删除的笔记仍参与 orphan 引用判断, 避免恢复后丢附件。
+     */
+    fun observeAttachmentItems(): Flow<List<AttachmentItem>> = combine(
+        noteDao.observeAll(),
+        noteImageDao.observeAllImages()
+    ) { notes, images ->
+        val noteById = notes.associateBy { it.note.id }
+        val items = ArrayList<AttachmentItem>(images.size + 8)
+        images.forEach { image ->
+            val note = noteById[image.noteId] ?: return@forEach
+            items.add(
+                AttachmentItem(
+                    key = "img_${image.id}",
+                    kind = AttachmentKind.IMAGE,
+                    uri = image.uri,
+                    noteId = note.note.id,
+                    noteTitle = note.note.title
+                )
+            )
+        }
+        notes.forEach { nwc ->
+            AUDIO_LINK_REGEX.findAll(nwc.note.content).forEachIndexed { index, match ->
+                items.add(
+                    AttachmentItem(
+                        key = "audio_${nwc.note.id}_$index",
+                        kind = AttachmentKind.AUDIO,
+                        uri = match.groupValues[1],
+                        noteId = nwc.note.id,
+                        noteTitle = nwc.note.title
+                    )
+                )
+            }
+        }
+        items
+    }
+
+    /**
+     * 收集所有被引用的附件文件名 (含回收站笔记)。
+     * 用文件名而不是完整路径匹配, 因为相册图片是 content:// (无法反查路径),
+     * 而拍照/涂鸦/分享图片在应用私有目录, 文件名由本应用生成, 足以判重。
+     */
+    suspend fun collectReferencedAttachmentNames(): Set<String> {
+        val names = HashSet<String>()
+        noteImageDao.getAllOnce().forEach { image ->
+            Uri.parse(image.uri).lastPathSegment?.let { names.add(it) }
+        }
+        noteDao.getAllIncludingDeleted().forEach { note ->
+            AUDIO_LINK_REGEX.findAll(note.content).forEach { match ->
+                Uri.parse(match.groupValues[1]).lastPathSegment?.let { names.add(it) }
+            }
+        }
+        return names
+    }
+
+    // --- WebDAV Sync (v12) ----------------------------------------------
+
+    suspend fun getAllNotesIncludingDeleted(): List<NoteEntity> =
+        noteDao.getAllIncludingDeleted()
+
+    suspend fun findNoteBySyncId(syncId: String): NoteEntity? =
+        noteDao.findBySyncId(syncId)
+
+    suspend fun setSyncId(id: Long, syncId: String) = noteDao.setSyncId(id, syncId)
+
+    suspend fun getAllCategoriesOnce(): List<CategoryEntity> = categoryDao.getAllOnce()
+
+    /** 按名称找分类, 不存在则创建。WebDAV 跨设备同步时保持分类名一致。 */
+    suspend fun ensureCategory(name: String): Long? {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return null
+        categoryDao.findByName(trimmed)?.let { return it.id }
+        val inserted = categoryDao.insert(CategoryEntity(name = trimmed))
+        return if (inserted > 0L) inserted else categoryDao.findByName(trimmed)?.id
+    }
+
+    /** 同步时远端版本覆盖本地: 用 UPDATE 保留 id 与关联图片。 */
+    suspend fun updateNoteFromSync(note: NoteEntity) = noteDao.updateRow(note)
+
+    /** 同步时把远端独有笔记插入本地 (id 由数据库分配)。 */
+    suspend fun insertNoteFromSync(note: NoteEntity): Long = noteDao.insert(note)
+
     // --- Trash (F2) ------------------------------------------------------
 
     /** F2: 回收站列表 (Flow, 自动刷新) */
@@ -242,7 +362,10 @@ class NotesRepository(
     fun observeTrashCount(): Flow<Int> = noteDao.observeTrashCount()
 
     /** F2: 从回收站恢复一条笔记 */
-    suspend fun restoreFromTrash(id: Long) = noteDao.restoreFromTrash(id)
+    suspend fun restoreFromTrash(id: Long) {
+        noteDao.restoreFromTrash(id)
+        noteDao.touch(id)
+    }
 
     /**
      * F2: 物理删除回收站里某条笔记 (永久删除按钮)。
@@ -356,6 +479,8 @@ class NotesRepository(
                         color = n.color,
                         reminderTime = n.reminderTime,
                         reminderRepeat = n.reminderRepeat,
+                        lastViewedAt = n.lastViewedAt,
+                        syncId = n.syncId,
                         createdAt = n.createdAt,
                         updatedAt = n.updatedAt
                     )

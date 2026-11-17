@@ -206,6 +206,8 @@ fun SettingsScreen(
                     openDocumentLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                 }
             )
+            // v12: WebDAV 真实双向同步
+            WebDavSyncCard()
             // F9: 应用锁
             AppLockCard(viewModel = viewModel)
             UpdateCheckCard(

@@ -36,7 +36,10 @@ const val DEFAULT_COLOR: Int = 0xFFFFFFFF.toInt()
         Index("tags"),
         Index("reminder_time"),
         Index("priority"),
-        Index("created_at")
+        Index("created_at"),
+        // v12: 每日回顾按"最近查看时间"加权, WebDAV 同步按 sync_id 去重
+        Index("last_viewed_at"),
+        Index(value = ["sync_id"], unique = true)
     ]
 )
 data class NoteEntity(
@@ -91,7 +94,22 @@ data class NoteEntity(
      * 3) 0L 当作 1970 不会被误当有效值, 因为回收站逻辑只看 IS NULL。
      */
     @ColumnInfo(name = "deleted_at", defaultValue = "NULL")
-    val deletedAt: Long? = null
+    val deletedAt: Long? = null,
+
+    /**
+     * v12: 最近一次打开笔记的时间 (每日回顾的加权依据)。
+     * null = 从未打开过。
+     */
+    @ColumnInfo(name = "last_viewed_at", defaultValue = "NULL")
+    val lastViewedAt: Long? = null,
+
+    /**
+     * v12: WebDAV 同步用的稳定标识。首次同步时生成 UUID,
+     * 远端文件名即 `notes/{syncId}.json`, 避免多设备间自增 id 冲突。
+     * null = 尚未参与过同步。
+     */
+    @ColumnInfo(name = "sync_id", defaultValue = "NULL")
+    val syncId: String? = null
 )
 
 @Entity(
