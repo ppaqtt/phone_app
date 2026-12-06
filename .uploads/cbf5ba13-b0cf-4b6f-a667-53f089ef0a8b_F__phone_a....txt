@@ -1,0 +1,294 @@
+F:\phone_app>git branch -r
+  origin/HEAD -> origin/main
+  origin/main
+  origin/trae/agent-0Waom3
+  origin/trae/agent-3Q1HJz
+  origin/trae/agent-JwzQjF
+  origin/trae/agent-MBBBIh
+  origin/trae/agent-NmvLP7
+  origin/trae/agent-YDP0KO
+  origin/trae/agent-dEJQAG
+  origin/trae/agent-fIlGB7
+  origin/trae/solo-agent-30qsRV
+
+F:\phone_app>t log --oneline HEAD..origin/trae/agent-3Q1HJz
+'t' 不是内部或外部命令，也不是可运行的程序
+或批处理文件。
+
+F:\phone_app>git diff HEAD...origin/trae/agent-3Q1HJz
+diff --git a/.uploads/fb7dbbc8-0cbd-4cfc-b930-f92d3c80d93c_Starting G....txt b/.uploads/fb7dbbc8-0cbd-4cfc-b930-f92d3c80d93c_Starting G....txt
+new file mode 100644
+index 0000000..151ddef
+--- /dev/null
++++ b/.uploads/fb7dbbc8-0cbd-4cfc-b930-f92d3c80d93c_Starting G....txt
+@@ -0,0 +1,847 @@
++Starting Gradle Daemon...^M
++Gradle Daemon started in 2 s 65 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/8.0.2/gradle-8.0.2.pom, took 703 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/8.0.2/gradle-8.0.2.module, took 78 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/devtools/ksp/com.google.devtools.ksp.gradle.plugin/1.8.22-1.0.11/com.google.devtools.ksp.gradle.plugin-1.8.22-1.0.11.pom, took 730 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/1.8.22/kotlin-gradle-plugin-1.8.22.pom, took 746 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/1.8.22/kotlin-gradle-plugins-bom-1.8.22.pom, took 270 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/1.8.22/kotlin-gradle-plugins-bom-1.8.22.module, took 264 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/1.8.22/kotlin-gradle-plugin-1.8.22.module, took 588 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-settings-api/8.0.2/gradle-settings-api-8.0.2.pom, took 83 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/sdklib/31.0.2/sdklib-31.0.2.pom, took 93 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/ddms/ddmlib/31.0.2/ddmlib-31.0.2.pom, took 195 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/aaptcompiler/8.0.2/aaptcompiler-8.0.2.pom, took 197 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/lint/lint-typedef-remover/31.0.2/lint-typedef-remover-31.0.2.pom, took 208 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/shared/31.0.2/shared-31.0.2.pom, took 218 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/lint/lint-model/31.0.2/lint-model-31.0.2.pom, took 216 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/repository/31.0.2/repository-31.0.2.pom, took 219 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/sdk-common/31.0.2/sdk-common-31.0.2.pom, took 223 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/crash/31.0.2/crash-31.0.2.pom, took 230 ms^M
++Download https://dl.google.com/dl/android/maven2/androidx/databinding/databinding-compiler-common/8.0.2/databinding-compiler-common-8.0.2.pom, took 228 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/layoutlib/layoutlib-api/31.0.2/layoutlib-api-31.0.2.pom, took 232 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-test-api/8.0.2/builder-test-api-8.0.2.pom, took 233 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-device-provider-gradle-proto/31.0.2/android-device-provider-gradle-proto-31.0.2.pom, took 86 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-device-provider-ddmlib-proto/31.0.2/android-device-provider-ddmlib-proto-31.0.2.pom, took 86 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-settings-api/8.0.2/gradle-settings-api-8.0.2.module, took 197 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-test-api/8.0.2/builder-test-api-8.0.2.module, took 82 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/aaptcompiler/8.0.2/aaptcompiler-8.0.2.module, took 119 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-additional-test-output-proto/31.0.2/android-test-plugin-host-additional-test-output-proto-31.0.2.pom, took 79 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-logcat-proto/31.0.2/android-test-plugin-host-logcat-proto-31.0.2.pom, took 85 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-coverage-proto/31.0.2/android-test-plugin-host-coverage-proto-31.0.2.pom, took 83 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-result-listener-gradle-proto/31.0.2/android-test-plugin-result-listener-gradle-proto-31.0.2.pom, took 82 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-retention-proto/31.0.2/android-test-plugin-host-retention-proto-31.0.2.pom, took 83 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2-proto/8.0.2-9289358/aapt2-proto-8.0.2-9289358.pom, took 716 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2-proto/8.0.2-9289358/aapt2-proto-8.0.2-9289358.module, took 84 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/bundletool/1.13.2/bundletool-1.13.2.pom, took 85 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder/8.0.2/builder-8.0.2.pom, took 84 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-model/8.0.2/builder-model-8.0.2.pom, took 84 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-api/8.0.2/gradle-api-8.0.2.pom, took 83 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-model/8.0.2/builder-model-8.0.2.module, took 86 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder/8.0.2/builder-8.0.2.module, took 124 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-api/8.0.2/gradle-api-8.0.2.module, took 84 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.8.20/kotlin-stdlib-jdk8-1.8.20.pom, took 275 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/1.8.22/kotlin-gradle-plugin-api-1.8.22.pom, took 258 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-project-model/1.8.22/kotlin-project-model-1.8.22.pom, took 256 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-model/1.8.22/kotlin-gradle-plugin-model-1.8.22.pom, took 259 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea-proto/1.8.22/kotlin-gradle-plugin-idea-proto-1.8.22.pom, took 251 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-compiler-impl-embeddable/1.8.22/kotlin-scripting-compiler-impl-embeddable-1.8.22.pom, took 256 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-tooling-core/1.8.22/kotlin-tooling-core-1.8.22.pom, took 266 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-runner/1.8.22/kotlin-compiler-runner-1.8.22.pom, took 268 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-klib/1.8.22/kotlin-util-klib-1.8.22.pom, took 267 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-android-extensions/1.8.22/kotlin-android-extensions-1.8.22.pom, took 268 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-klib-commonizer-api/1.8.22/kotlin-klib-commonizer-api-1.8.22.pom, took 270 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/1.8.22/kotlin-compiler-embeddable-1.8.22.pom, took 279 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea/1.8.22/kotlin-gradle-plugin-idea-1.8.22.pom, took 275 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-compiler-embeddable/1.8.22/kotlin-scripting-compiler-embeddable-1.8.22.pom, took 296 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-annotation-processing-gradle/1.8.22/kotlin-annotation-processing-gradle-1.8.22.pom, took 307 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea/1.8.22/kotlin-gradle-plugin-idea-1.8.22.module, took 258 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-model/1.8.22/kotlin-gradle-plugin-model-1.8.22.module, took 348 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/1.8.22/kotlin-gradle-plugin-api-1.8.22.module, took 502 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/devtools/ksp/symbol-processing-gradle-plugin/1.8.22-1.0.11/symbol-processing-gradle-plugin-1.8.22-1.0.11.pom, took 283 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/devtools/ksp/symbol-processing-gradle-plugin/1.8.22-1.0.11/symbol-processing-gradle-plugin-1.8.22-1.0.11.module, took 278 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.8.9/gson-2.8.9.pom, took 272 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/code/gson/gson-parent/2.8.9/gson-parent-2.8.9.pom, took 270 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/common/31.0.2/common-31.0.2.pom, took 83 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/guava/guava/31.0.1-jre/guava-31.0.1-jre.pom, took 258 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/31.0.1-jre/guava-parent-31.0.1-jre.pom, took 298 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/1.8.20/kotlin-reflect-1.8.20.pom, took 278 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/dvlib/31.0.2/dvlib-31.0.2.pom, took 92 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/commons/commons-compress/1.20/commons-compress-1.20.pom, took 266 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpcore/4.4.15/httpcore-4.4.15.pom, took 282 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/48/commons-parent-48.pom, took 274 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpcomponents-core/4.4.15/httpcomponents-core-4.4.15.pom, took 288 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13.pom, took 355 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpcomponents-client/4.5.13/httpcomponents-client-4.5.13.pom, took 301 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/protos/31.0.2/protos-31.0.2.pom, took 87 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.8.20/kotlin-stdlib-1.8.20.pom, took 274 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/tracker/31.0.2/tracker-31.0.2.pom, took 82 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/manifest-merger/31.0.2/manifest-merger-31.0.2.pom, took 83 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/apkzlib/8.0.2/apkzlib-8.0.2.pom, took 90 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/zipflinger/8.0.2/zipflinger-8.0.2.pom, took 104 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/signflinger/8.0.2/signflinger-8.0.2.pom, took 114 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/manifest-merger/31.0.2/manifest-merger-31.0.2.module, took 80 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk7/1.8.20/kotlin-stdlib-jdk7-1.8.20.pom, took 270 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-native-utils/1.8.22/kotlin-native-utils-1.8.22.pom, took 261 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-annotations/1.8.22/kotlin-gradle-plugin-annotations-1.8.22.pom, took 278 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-io/1.8.22/kotlin-util-io-1.8.22.pom, took 279 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-daemon-embeddable/1.8.22/kotlin-daemon-embeddable-1.8.22.pom, took 250 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-daemon-client/1.8.22/kotlin-daemon-client-1.8.22.pom, took 257 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-common/1.8.22/kotlin-scripting-common-1.8.22.pom, took 260 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-jvm/1.8.22/kotlin-scripting-jvm-1.8.22.pom, took 276 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/1.8.20/kotlin-stdlib-common-1.8.20.pom, took 296 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-settings-api/8.0.2/gradle-settings-api-8.0.2.jar, took 95 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/lint/lint-model/31.0.2/lint-model-31.0.2.jar, took 199 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-model/1.8.22/kotlin-gradle-plugin-model-1.8.22.jar, took 316 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/repository/31.0.2/repository-31.0.2.jar, took 304 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/manifest-merger/31.0.2/manifest-merger-31.0.2.jar, took 330 ms^M
++Download https://dl.google.com/dl/android/maven2/androidx/databinding/databinding-compiler-common/8.0.2/databinding-compiler-common-8.0.2.jar, took 576 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/devtools/ksp/symbol-processing-gradle-plugin/1.8.22-1.0.11/symbol-processing-gradle-plugin-1.8.22-1.0.11.jar, took 583 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/sdklib/31.0.2/sdklib-31.0.2.jar, took 578 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/sdk-common/31.0.2/sdk-common-31.0.2.jar, took 753 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/1.8.22/kotlin-gradle-plugin-api-1.8.22-gradle76.jar, took 811 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/shared/31.0.2/shared-31.0.2.jar, took 121 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-model/8.0.2/builder-model-8.0.2.jar, took 92 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/1.8.22/kotlin-gradle-plugin-api-1.8.22.jar, took 1 s 103 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-retention-proto/31.0.2/android-test-plugin-host-retention-proto-31.0.2.jar, took 130 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/aaptcompiler/8.0.2/aaptcompiler-8.0.2.jar, took 393 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/tracker/31.0.2/tracker-31.0.2.jar, took 92 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/layoutlib/layoutlib-api/31.0.2/layoutlib-api-31.0.2.jar, took 153 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-api/8.0.2/gradle-api-8.0.2.jar, took 177 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/ddms/ddmlib/31.0.2/ddmlib-31.0.2.jar, took 376 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/dvlib/31.0.2/dvlib-31.0.2.jar, took 110 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/common/31.0.2/common-31.0.2.jar, took 206 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.8.20/kotlin-stdlib-1.8.20.jar, took 1 s 574 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-test-api/8.0.2/builder-test-api-8.0.2.jar, took 123 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/crash/31.0.2/crash-31.0.2.jar, took 205 ms^M
++Download https://dl.google.com/dl/android/maven2/androidx/databinding/databinding-common/8.0.2/databinding-common-8.0.2.jar, took 311 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/1.8.20/kotlin-stdlib-common-1.8.20.jar, took 318 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/lint/lint-typedef-remover/31.0.2/lint-typedef-remover-31.0.2.jar, took 83 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2-proto/8.0.2-9289358/aapt2-proto-8.0.2-9289358.jar, took 617 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/databinding/baseLibrary/8.0.2/baseLibrary-8.0.2.jar, took 85 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-coverage-proto/31.0.2/android-test-plugin-host-coverage-proto-31.0.2.jar, took 88 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-device-provider-ddmlib-proto/31.0.2/android-device-provider-ddmlib-proto-31.0.2.jar, took 149 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-additional-test-output-proto/31.0.2/android-test-plugin-host-additional-test-output-proto-31.0.2.jar, took 150 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/8.0.2/gradle-8.0.2.jar, took 4 s 561 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-device-provider-gradle-proto/31.0.2/android-device-provider-gradle-proto-31.0.2.jar, took 84 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder/8.0.2/builder-8.0.2.jar, took 4 s 673 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-logcat-proto/31.0.2/android-test-plugin-host-logcat-proto-31.0.2.jar, took 88 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-result-listener-gradle-proto/31.0.2/android-test-plugin-result-listener-gradle-proto-31.0.2.jar, took 115 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/1.8.22/kotlin-gradle-plugin-1.8.22-gradle76.jar, took 5 s 960 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/apkzlib/8.0.2/apkzlib-8.0.2.jar, took 116 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/1.8.20/kotlin-reflect-1.8.20.jar, took 3 s 670 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/bundletool/1.13.2/bundletool-1.13.2.jar, took 2 s 234 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/protos/31.0.2/protos-31.0.2.jar, took 955 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-project-model/1.8.22/kotlin-project-model-1.8.22.jar, took 566 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-runner/1.8.22/kotlin-compiler-runner-1.8.22.jar, took 534 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea/1.8.22/kotlin-gradle-plugin-idea-1.8.22.jar, took 610 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.8.9/gson-2.8.9.jar, took 1 s 40 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-tooling-core/1.8.22/kotlin-tooling-core-1.8.22.jar, took 727 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-klib-commonizer-api/1.8.22/kotlin-klib-commonizer-api-1.8.22.jar, took 792 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-compiler-impl-embeddable/1.8.22/kotlin-scripting-compiler-impl-embeddable-1.8.22.jar, took 637 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-compiler-embeddable/1.8.22/kotlin-scripting-compiler-embeddable-1.8.22.jar, took 980 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-klib/1.8.22/kotlin-util-klib-1.8.22.jar, took 1 s 224 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-annotation-processing-gradle/1.8.22/kotlin-annotation-processing-gradle-1.8.22.jar, took 1 s 296 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/signflinger/8.0.2/signflinger-8.0.2.jar, took 91 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/zipflinger/8.0.2/zipflinger-8.0.2.jar, took 88 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/annotations/31.0.2/annotations-31.0.2.jar, took 81 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea-proto/1.8.22/kotlin-gradle-plugin-idea-proto-1.8.22.jar, took 2 s^M
++Download https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpcore/4.4.15/httpcore-4.4.15.jar, took 811 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.10.0/error_prone_annotations-2.10.0.jar, took 282 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/guava/guava/31.0.1-jre/guava-31.0.1-jre.jar, took 1 s 342 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-android-extensions/1.8.22/kotlin-android-extensions-1.8.22.jar, took 2 s 913 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.0.2/apksig-8.0.2.jar, took 132 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/commons/commons-compress/1.20/commons-compress-1.20.jar, took 1 s 911 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-annotations/1.8.22/kotlin-gradle-plugin-annotations-1.8.22.jar, took 268 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-native-utils/1.8.22/kotlin-native-utils-1.8.22.jar, took 287 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-io/1.8.22/kotlin-util-io-1.8.22.jar, took 425 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13.jar, took 2 s 471 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-daemon-client/1.8.22/kotlin-daemon-client-1.8.22.jar, took 518 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-jvm/1.8.22/kotlin-scripting-jvm-1.8.22.jar, took 386 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-common/1.8.22/kotlin-scripting-common-1.8.22.jar, took 640 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-daemon-embeddable/1.8.22/kotlin-daemon-embeddable-1.8.22.jar, took 1 s 120 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/1.8.22/kotlin-compiler-embeddable-1.8.22.jar, took 14 s 289 ms^M
++^M
++> Configure project :app^M
++This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.^M
++package.xml parsing problem. 意外的元素 (uri:"", local:"abis")。所需元素为<{}vendor>,<{}codename>,<{}base-extension>,<{}abi>,<{}api-level>,<{}extension-level>,<{}tag>^M
++package.xml parsing problem. 意外的元素 (uri:"", local:"translatedAbis")。所需元素为<{}vendor>,<{}codename>,<{}base-extension>,<{}abi>,<{}api-level>,<{}extension-level>,<{}tag>^M
++Warning: package.xml parsing problem. 意外的元素 (uri:"", local:"abis")。所需元素为<{}vendor>,<{}codename>,<{}base-extension>,<{}abi>,<{}api-level>,<{}extension-level>,<{}tag>^M
++Warning: package.xml parsing problem. 意外的元素 (uri:"", local:"translatedAbis")。所需元素为<{}vendor>,<{}codename>,<{}base-extension>,<{}abi>,<{}api-level>,<{}extension-level>,<{}tag>^M
++Warning: package.xml parsing problem. 意外的元素 (uri:"", local:"abis")。所需元素为<{}vendor>,<{}codename>,<{}base-extension>,<{}abi>,<{}api-level>,<{}extension-level>,<{}tag>^M
++Warning: package.xml parsing problem. 意外的元素 (uri:"", local:"translatedAbis")。所需元素为<{}vendor>,<{}codename>,<{}base-extension>,<{}abi>,<{}api-level>,<{}extension-level>,<{}tag>^M
++Checking the license for package NDK (Side by side) 25.2.9519653 in D:\Android studio SDK\licenses^M
++License for package NDK (Side by side) 25.2.9519653 accepted.^M
++Preparing "Install NDK (Side by side) 25.2.9519653 (revision: 25.2.9519653)".^M
++"Install NDK (Side by side) 25.2.9519653 (revision: 25.2.9519653)" ready.^M
++Installing NDK (Side by side) 25.2.9519653 in D:\Android studio SDK\ndk\25.2.9519653^M
++"Install NDK (Side by side) 25.2.9519653 (revision: 25.2.9519653)" complete.^M
++"Install NDK (Side by side) 25.2.9519653 (revision: 25.2.9519653)" finished.^M
++Warning: package.xml parsing problem. 意外的元素 (uri:"", local:"abis")。所需元素为<{}vendor>,<{}codename>,<{}base-extension>,<{}abi>,<{}api-level>,<{}extension-level>,<{}tag>^M
++Warning: package.xml parsing problem. 意外的元素 (uri:"", local:"translatedAbis")。所需元素为<{}vendor>,<{}codename>,<{}base-extension>,<{}abi>,<{}api-level>,<{}extension-level>,<{}tag>^M
++^M
++> Task :prepareKotlinBuildScriptModel UP-TO-DATE^M
++Download https://services.gradle.org/distributions/gradle-8.2-src.zip, took 5 s 329 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/8.0.2/gradle-8.0.2-sources.jar, took 530 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-model/1.8.22/kotlin-gradle-plugin-model-1.8.22-sources.jar, took 268 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/devtools/ksp/symbol-processing-gradle-plugin/1.8.22-1.0.11/symbol-processing-gradle-plugin-1.8.22-1.0.11-sources.jar, took 296 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/1.8.22/kotlin-gradle-plugin-api-1.8.22-sources.jar, took 316 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/1.8.22/kotlin-gradle-plugin-1.8.22-sources.jar, took 1 s 136 ms^M
++Download https://dl.google.com/dl/android/maven2/androidx/databinding/databinding-compiler-common/8.0.2/databinding-compiler-common-8.0.2-sources.jar, took 83 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-settings-api/8.0.2/gradle-settings-api-8.0.2-sources.jar, took 75 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/lint/lint-model/31.0.2/lint-model-31.0.2-sources.jar, took 79 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder/8.0.2/builder-8.0.2-sources.jar, took 129 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/manifest-merger/31.0.2/manifest-merger-31.0.2-sources.jar, took 132 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/sdk-common/31.0.2/sdk-common-31.0.2-sources.jar, took 134 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/sdklib/31.0.2/sdklib-31.0.2-sources.jar, took 109 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/repository/31.0.2/repository-31.0.2-sources.jar, took 88 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/aaptcompiler/8.0.2/aaptcompiler-8.0.2-sources.jar, took 99 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/tracker/31.0.2/tracker-31.0.2-sources.jar, took 75 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/shared/31.0.2/shared-31.0.2-sources.jar, took 79 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-retention-proto/31.0.2/android-test-plugin-host-retention-proto-31.0.2-sources.jar, took 77 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-model/8.0.2/builder-model-8.0.2-sources.jar, took 131 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-api/8.0.2/gradle-api-8.0.2-sources.jar, took 122 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-test-api/8.0.2/builder-test-api-8.0.2-sources.jar, took 111 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/ddms/ddmlib/31.0.2/ddmlib-31.0.2-sources.jar, took 110 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/layoutlib/layoutlib-api/31.0.2/layoutlib-api-31.0.2-sources.jar, took 87 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/dvlib/31.0.2/dvlib-31.0.2-sources.jar, took 84 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/common/31.0.2/common-31.0.2-sources.jar, took 97 ms
+^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/1.8.20/kotlin-reflect-1.8.20-sources.jar, took 484 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.8.20/kotlin-stdlib-1.8.20-sources.jar, took 302 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/1.8.20/kotlin-stdlib-common-1.8.20-sources.jar, took 331 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2-proto/8.0.2-9289358/aapt2-proto-8.0.2-9289358-sources.jar, took 117 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/crash/31.0.2/crash-31.0.2-sources.jar, took 86 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/lint/lint-typedef-remover/31.0.2/lint-typedef-remover-31.0.2-sources.jar, took 81 ms^M
++Download https://dl.google.com/dl/android/maven2/androidx/databinding/databinding-common/8.0.2/databinding-common-8.0.2-sources.jar, took 77 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/databinding/baseLibrary/8.0.2/baseLibrary-8.0.2-sources.jar, took 222 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-device-provider-ddmlib-proto/31.0.2/android-device-provider-ddmlib-proto-31.0.2-sources.jar, took 75 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-device-provider-gradle-proto/31.0.2/android-device-provider-gradle-proto-31.0.2-sources.jar, took 76 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-additional-test-output-proto/31.0.2/android-test-plugin-host-additional-test-output-proto-31.0.2-sources.jar, took 76 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-coverage-proto/31.0.2/android-test-plugin-host-coverage-proto-31.0.2-sources.jar, took 82 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-host-logcat-proto/31.0.2/android-test-plugin-host-logcat-proto-31.0.2-sources.jar, took 75 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/utp/android-test-plugin-result-listener-gradle-proto/31.0.2/android-test-plugin-result-listener-gradle-proto-31.0.2-sources.jar, took 75 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/apkzlib/8.0.2/apkzlib-8.0.2-sources.jar, took 88 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/protos/31.0.2/protos-31.0.2-sources.jar, took 299 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.8.9/gson-2.8.9-sources.jar, took 307 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea-proto/1.8.22/kotlin-gradle-plugin-idea-proto-1.8.22-sources.jar, took 319 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea/1.8.22/kotlin-gradle-plugin-idea-1.8.22-sources.jar, took 260 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-project-model/1.8.22/kotlin-project-model-1.8.22-sources.jar, took 269 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-tooling-core/1.8.22/kotlin-tooling-core-1.8.22-sources.jar, took 317 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-klib/1.8.22/kotlin-util-klib-1.8.22-sources.jar, took 257 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-klib-commonizer-api/1.8.22/kotlin-klib-commonizer-api-1.8.22-sources.jar, took 263 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-android-extensions/1.8.22/kotlin-android-extensions-1.8.22-sources.jar, took 292 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-runner/1.8.22/kotlin-compiler-runner-1.8.22-sources.jar, took 265 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/1.8.22/kotlin-compiler-embeddable-1.8.22-sources.jar, took 2 s 913 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-compiler-embeddable/1.8.22/kotlin-scripting-compiler-embeddable-1.8.22-sources.jar, took 280 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-compiler-impl-embeddable/1.8.22/kotlin-scripting-compiler-impl-embeddable-1.8.22-sources.jar, took 263 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/guava/guava/31.0.1-jre/guava-31.0.1-jre-sources.jar, took 456 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/commons/commons-compress/1.20/commons-compress-1.20-sources.jar, took 323 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13-sources.jar, took 337 ms^M
++Download https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpcore/4.4.15/httpcore-4.4.15-sources.jar, took 299 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/signflinger/8.0.2/signflinger-8.0.2-sources.jar, took 77 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/zipflinger/8.0.2/zipflinger-8.0.2-sources.jar, took 78 ms
+^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/annotations/31.0.2/annotations-31.0.2-sources.jar, took 83 ms^M
++Download https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.10.0/error_prone_annotations-2.10.0-sources.jar, took 272 ms^M
++Download https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.0.2/apksig-8.0.2-sources.jar, took 163 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-annotations/1.8.22/kotlin-gradle-plugin-annotations-1.8.22-sources.jar, took 286 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-native-utils/1.8.22/kotlin-native-utils-1.8.22-sources.jar, took 292 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-io/1.8.22/kotlin-util-io-1.8.22-sources.jar, took 260 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-daemon-embeddable/1.8.22/kotlin-daemon-embeddable-1.8.22-sources.jar, took 329 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-daemon-client/1.8.22/kotlin-daemon-client-1.8.22-sources.jar, took 299 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-jvm/1.8.22/kotlin-scripting-jvm-1.8.22-sources.jar, took 255 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-scripting-common/1.8.22/kotlin-scripting-common-1.8.22-sources.jar, took 249 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/1.8.22/kotlin-gradle-plugin-api-1.8.22-gradle76-sources.jar, took 304 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-model/1.8.22/kotlin-gradle-plugin-model-1.8.22-gradle76-sources.jar, took 695 ms^M
++Download https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/1.8.22/kotlin-gradle-plugin-1.8.22-gradle76-sources.jar, took 1 s 782 ms^M
++Checking the license for package Android SDK Build-Tools 30.0.3 in D:\Android studio SDK\licenses^M
++License for package Android SDK Build-Tools 30.0.3 accepted.^M
++Preparing "Install Android SDK Build-Tools 30.0.3 (revision: 30.0.3)".^M
++"Install Android SDK Build-Tools 30.0.3 (revision: 30.0.3)" ready.^M
++Installing Android SDK Build-Tools 30.0.3 in D:\Android studio SDK\build-tools\30.0.3^M
++"Install Android SDK Build-Tools 30.0.3 (revision: 30.0.3)" complete.^M
++"Install Android SDK Build-Tools 30.0.3 (revision: 30.0.3)" finished.^M
++package.xml parsing problem. 意外的元素 (uri:"", local:"abis")。所需元素为<{}vendor>,<{}codename>,<{}base-extension>,<{}abi>,<{}api-level>,<{}extension-level>,<{}tag>^M
++package.xml parsing problem. Errors limit exceeded. To receive all errors set com.sun.xml.bind logger to FINEST level.
+^M
++package.xml parsing problem. 意外的元素 (uri:"", local:"translatedAbis")。所需元素为<{}vendor>,<{}codename>,<{}base-extension>,<{}abi>,<{}api-level>,<{}extension-level>,<{}tag>^M
++Download https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/2.6.2/lifecycle-runtime-ktx-2.6.2.pom, took 222 ms^M
++Download https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/2023.08.00/compose-bom-2023.08.00.pom, to
+F:\phone_app>
