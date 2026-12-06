@@ -20,7 +20,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         NoteBacklinkEntity::class, NoteAttachmentEntity::class,
         NoteCommentEntity::class, SearchHistoryEntity::class,
         SyncConfigEntity::class, NoteChangeLogEntity::class,
-        UserNoteTemplateEntity::class, BacklinkScanStateEntity::class
+        UserNoteTemplateEntity::class, BacklinkScanStateEntity::class,
+        FlashcardEntity::class
     ],
     // v10 → v11: 添加 todos 表（待办任务）
     // v9 → v10: 给 notes 加 tags / reminder_time / priority / created_at 索引,
@@ -39,7 +40,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     // 修复: v19 → v20: 重建 search_history 表, 修正 3 处 schema 不匹配
     // 修复: v20 → v21: 重建 sync_config 表, 修正 updated_at DEFAULT 0 + index 缺 UNIQUE
     // 修复: v21 → v22: 重建 user_note_templates 表, 修正 tags 列缺少 DEFAULT ''; note_comments.created_at 补 DEFAULT 0
-    version = 22,
+    // 闪卡: v22 → v23: notes/categories 增加 sync_id (WebDAV 同步), 新增 flash_cards 表
+    version = 23,
     // P110-FIX: 移除所有 AutoMigration, 改用手动 Migration。
     // 原因: AutoMigration 需要历史 schema JSON (5.json/6.json/7.json/8.json)
     // 做对比验证, 但项目首次 build 时这些文件不存在, 编译会失败。
@@ -64,6 +66,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun noteChangeLogDao(): NoteChangeLogDao
     abstract fun userNoteTemplateDao(): UserNoteTemplateDao
     abstract fun backlinkScanStateDao(): BacklinkScanStateDao
+    abstract fun flashcardDao(): FlashcardDao
 
     companion object {
         @Volatile
@@ -798,6 +801,49 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v22 → v23: WebDAV 同步标识 + 笔记闪卡表。
+         *
+         * sync_id 默认空串, 首次同步时由 Repository 批量补齐 UUID;
+         * 这样老数据无需在迁移里逐行生成 UUID, 迁移保持 O(1)。
+         */
+        private val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `notes` ADD COLUMN `sync_id` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `categories` ADD COLUMN `sync_id` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `flash_cards` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `note_id` INTEGER NOT NULL,
+                        `front` TEXT NOT NULL,
+                        `back` TEXT NOT NULL,
+                        `due_at` INTEGER NOT NULL,
+                        `interval_days` REAL NOT NULL,
+                        `ease_factor` REAL NOT NULL,
+                        `repetitions` INTEGER NOT NULL,
+                        `lapses` INTEGER NOT NULL,
+                        `last_reviewed_at` INTEGER,
+                        `created_at` INTEGER NOT NULL,
+                        `source_key` TEXT NOT NULL,
+                        FOREIGN KEY(`note_id`) REFERENCES `notes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_flash_cards_note_id` ON `flash_cards` (`note_id`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_flash_cards_due_at` ON `flash_cards` (`due_at`)")
+            }
+        }
+
+        /**
+         * v23 → v22: 降级时删除闪卡表。sync_id 列保留 (旧版 SELECT * 不受影响)。
+         */
+        private val MIGRATION_23_22 = object : Migration(23, 22) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS `index_flash_cards_note_id`")
+                db.execSQL("DROP INDEX IF EXISTS `index_flash_cards_due_at`")
+                db.execSQL("DROP TABLE IF EXISTS `flash_cards`")
+            }
+        }
+
         private fun build(context: Context): AppDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
@@ -814,6 +860,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_17_18, MIGRATION_18_17,
                     MIGRATION_18_19, MIGRATION_19_18, MIGRATION_19_20,
                     MIGRATION_20_21, MIGRATION_21_22,
+                    MIGRATION_22_23, MIGRATION_23_22,
                     MIGRATION_14_13, MIGRATION_13_12, MIGRATION_12_11,
                     MIGRATION_11_10, MIGRATION_10_9
                 )

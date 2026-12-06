@@ -128,7 +128,14 @@ data class NoteEntity(
 
     /** 功能: 笔记归档。true 时主列表默认隐藏, 仅在归档筛选下显示。 */
     @ColumnInfo(name = "is_archived", defaultValue = "0")
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+
+    /**
+     * WebDAV 同步标识: 跨设备唯一且稳定的 UUID, 首次同步时补齐。
+     * 云端合并按此字段对齐, 避免自增 id 在不同设备上碰撞。
+     */
+    @ColumnInfo(name = "sync_id", defaultValue = "''")
+    val syncId: String = ""
 )
 
 @Entity(
@@ -161,7 +168,11 @@ data class CategoryEntity(
     val parentId: Long? = null,
 
     @ColumnInfo(name = "created_at")
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+
+    /** WebDAV 同步标识, 含义同 [NoteEntity.syncId] */
+    @ColumnInfo(name = "sync_id", defaultValue = "''")
+    val syncId: String = ""
 )
 
 /** 笔记关联的多张图片, 一对多 */
