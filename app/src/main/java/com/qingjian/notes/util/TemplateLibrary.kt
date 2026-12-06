@@ -6,7 +6,7 @@ package com.qingjian.notes.util
  * 模板是纯内容, 不依赖数据库结构; 首页"模板库"和编辑器"图文模版"面板
  * 共用这一份数据, 避免两处内容不一致。
  */
-data class NoteTemplate(
+data class LibraryTemplate(
     val id: String,
     val emoji: String,
     val name: String,
@@ -18,8 +18,8 @@ data class NoteTemplate(
 
 object TemplateLibrary {
 
-    val all: List<NoteTemplate> = listOf(
-        NoteTemplate(
+    val all: List<LibraryTemplate> = listOf(
+        LibraryTemplate(
             id = "daily",
             emoji = "📖",
             name = "日记",
@@ -49,7 +49,7 @@ object TemplateLibrary {
                 - [ ] 
             """.trimIndent()
         ),
-        NoteTemplate(
+        LibraryTemplate(
             id = "meeting",
             emoji = "🗣️",
             name = "会议纪要",
@@ -83,7 +83,7 @@ object TemplateLibrary {
                 - 议题：
             """.trimIndent()
         ),
-        NoteTemplate(
+        LibraryTemplate(
             id = "reading",
             emoji = "📚",
             name = "读书笔记",
@@ -116,7 +116,7 @@ object TemplateLibrary {
                 - [ ] 
             """.trimIndent()
         ),
-        NoteTemplate(
+        LibraryTemplate(
             id = "weekly",
             emoji = "📅",
             name = "周报",
@@ -147,7 +147,7 @@ object TemplateLibrary {
                 3. 
             """.trimIndent()
         ),
-        NoteTemplate(
+        LibraryTemplate(
             id = "cornell",
             emoji = "🧠",
             name = "康奈尔笔记",
@@ -174,7 +174,7 @@ object TemplateLibrary {
                 - 一周后再回顾一次
             """.trimIndent()
         ),
-        NoteTemplate(
+        LibraryTemplate(
             id = "gtd",
             emoji = "✅",
             name = "GTD 周复盘",
@@ -209,7 +209,7 @@ object TemplateLibrary {
                 - [ ] 
             """.trimIndent()
         ),
-        NoteTemplate(
+        LibraryTemplate(
             id = "morning",
             emoji = "🌅",
             name = "晨间日记",
@@ -239,7 +239,7 @@ object TemplateLibrary {
                 - 
             """.trimIndent()
         ),
-        NoteTemplate(
+        LibraryTemplate(
             id = "ninegrid",
             emoji = "🔲",
             name = "九宫格复盘",
@@ -266,7 +266,7 @@ object TemplateLibrary {
                 - 
             """.trimIndent()
         ),
-        NoteTemplate(
+        LibraryTemplate(
             id = "bookcard",
             emoji = "🃏",
             name = "读书卡片",
@@ -287,7 +287,7 @@ object TemplateLibrary {
                 - ==在这里写下值得记住的句子==
             """.trimIndent()
         ),
-        NoteTemplate(
+        LibraryTemplate(
             id = "interview",
             emoji = "💼",
             name = "面试记录",
@@ -328,7 +328,7 @@ object TemplateLibrary {
         )
     )
 
-    fun byId(id: String): NoteTemplate? = all.firstOrNull { it.id == id }
+    fun byId(id: String): LibraryTemplate? = all.firstOrNull { it.id == id }
 
     private fun today(): String {
         val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())

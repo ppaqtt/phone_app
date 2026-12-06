@@ -43,7 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.qingjian.notes.data.DEFAULT_COLOR
 import com.qingjian.notes.ui.viewmodel.NotesViewModel
-import com.qingjian.notes.util.NoteTemplate
+import com.qingjian.notes.util.LibraryTemplate
 import com.qingjian.notes.util.TemplateLibrary
 import com.qingjian.notes.util.toastShort
 import kotlinx.coroutines.launch
@@ -62,7 +62,7 @@ fun TemplateGalleryScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val templates = remember { TemplateLibrary.all }
-    var preview by remember { mutableStateOf<NoteTemplate?>(null) }
+    var preview by remember { mutableStateOf<LibraryTemplate?>(null) }
     var creating by remember { mutableStateOf(false) }
 
     Scaffold(
