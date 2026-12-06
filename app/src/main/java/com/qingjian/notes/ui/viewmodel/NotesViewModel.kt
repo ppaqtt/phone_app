@@ -173,6 +173,14 @@ class NotesViewModel(
             initialValue = NotesUiState(isLoading = true)
         )
 
+    /** 全部笔记 (不受分类筛选影响), 知识图谱页使用 */
+    val allNotes: StateFlow<List<NoteWithCategory>> = repository.observeNotes()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
     // --- F13: 统计 --------------------------------------------------------
 
     /** 4 个基础计数 (combine 一次发射, 避免 UI 多次重组) */
@@ -847,6 +855,24 @@ class NotesViewModel(
 
     fun recordChange(noteId: Long, changeType: String, changedAt: Long = System.currentTimeMillis()) {
         launchSafe("recordChange") { repository.recordNoteChange(noteId, changeType, changedAt) }
+    }
+
+    // --- 静态站导出 --------------------------------------------------------
+
+    /**
+     * 把某分类 (null = 全部) 的笔记导出为可解压的 HTML 小站 ZIP。
+     * @return 导出的笔记篇数
+     */
+    suspend fun exportStaticSite(
+        context: Context,
+        targetUri: Uri,
+        categoryId: Long?,
+        siteTitle: String
+    ): Int = withContext(Dispatchers.IO) {
+        val notes = repository.getNotesOnce(categoryId)
+        context.contentResolver.openOutputStream(targetUri, "wt")?.use { output ->
+            com.qingjian.notes.util.StaticSiteExporter.export(output, siteTitle, notes)
+        } ?: throw IllegalStateException("无法写入目标文件")
     }
 }
 

@@ -49,6 +49,9 @@ object Routes {
     const val FLASHCARDS = "flashcards"
     const val GRAPH = "graph"
 
+    // 知识图谱 (双链关系图)
+    const val GRAPH = "graph"
+
     fun edit(noteId: Long) = "edit/$noteId"
 }
 

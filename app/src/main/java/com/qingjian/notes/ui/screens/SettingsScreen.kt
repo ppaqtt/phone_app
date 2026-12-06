@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.CloudUpload
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Refresh
@@ -69,12 +72,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.qingjian.notes.BuildConfig
@@ -221,6 +227,28 @@ fun SettingsScreen(
         }
     }
 
+    // === 静态站导出 ===
+    val categories by viewModel.categories.collectAsState()
+    var showSiteCategoryPicker by remember { mutableStateOf(false) }
+    var pendingSiteCategoryId by remember { mutableStateOf<Long?>(null) }
+    var pendingSiteTitle by remember { mutableStateOf("我的笔记") }
+    val createSiteLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val title = pendingSiteTitle
+                runCatching {
+                    viewModel.exportStaticSite(context, uri, pendingSiteCategoryId, title)
+                }.onSuccess { count ->
+                    snackbarHostState.showSnackbar("静态站已导出: $count 篇笔记 (ZIP)")
+                }.onFailure { e ->
+                    context.toastLong("导出失败: ${e.message ?: "未知错误"}")
+                }
+            }
+        }
+    }
+
     if (legalPage != null) {
         val (title, rawResId) = when (legalPage) {
             LegalPage.PRIVACY -> "隐私政策" to R.raw.privacy_policy
@@ -297,10 +325,10 @@ fun SettingsScreen(
             )
             // WebDAV 同步
             WebDavCard()
+            // 一键生成静态站
+            StaticSiteCard(onClick = { showSiteCategoryPicker = true })
             // F9: 应用锁
             AppLockCard(viewModel = viewModel)
-            // WebDAV 云同步
-            WebDavCard(viewModel = viewModel)
             UpdateCheckCard(
                 isChecking = isChecking,
                 onCheck = {
@@ -391,6 +419,68 @@ fun SettingsScreen(
                 }
             },
             confirmButton = { }
+        )
+    }
+    // 静态站: 选择要导出的分类 (目录)
+    if (showSiteCategoryPicker) {
+        AlertDialog(
+            onDismissRequest = { showSiteCategoryPicker = false },
+            title = { Text("选择要导出的目录") },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    // 全部笔记
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                pendingSiteCategoryId = null
+                                pendingSiteTitle = "我的笔记"
+                                showSiteCategoryPicker = false
+                                createSiteLauncher.launch("qingjian_site_all.zip")
+                            }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Filled.Language,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text("全部笔记", style = MaterialTheme.typography.bodyLarge)
+                    }
+                    categories.forEach { category ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    pendingSiteCategoryId = category.id
+                                    pendingSiteTitle = category.name
+                                    showSiteCategoryPicker = false
+                                    val safeName = category.name
+                                        .replace(Regex("[\\\\/:*?\"<>|\\s]+"), "_")
+                                        .take(20)
+                                        .ifBlank { "category" }
+                                    createSiteLauncher.launch("qingjian_site_$safeName.zip")
+                                }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(12.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(androidx.compose.ui.graphics.Color(category.color))
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(category.name, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSiteCategoryPicker = false }) { Text("取消") }
+            }
         )
     }
 }
@@ -895,6 +985,48 @@ private fun BackupRowButton(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+
+/** 一键生成静态站卡片 */
+@Composable
+private fun StaticSiteCard(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.Language,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "一键生成静态站",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "把某个分类导出为 HTML 小站 (ZIP): index.html + 每篇独立页面 + 样式, 解压后可直接上传到「平平的小破站」等静态托管",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            BackupRowButton(
+                icon = Icons.Filled.Language,
+                title = "选择目录导出",
+                subtitle = "生成可直接托管的静态站点",
+                enabled = true,
+                onClick = onClick
             )
         }
     }

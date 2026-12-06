@@ -681,6 +681,14 @@ class NotesRepository(
     /** 双链图谱: 取全部未删除笔记的 id/标题/正文 */
     suspend fun getLinkRows(): List<NoteLinkRow> = noteDao.getLinkRows()
 
+    /** 静态站导出: 取某个分类 (null=全部) 的有效笔记, 非响应式 */
+    suspend fun getNotesOnce(categoryId: Long?): List<NoteEntity> =
+        if (categoryId == null) {
+            noteDao.getAllNotesForSync()
+        } else {
+            noteDao.getByCategoryOnce(categoryId).map { it.note }
+        }
+
     /**
      * 给所有缺少 sync_id 的笔记/分类补 UUID。
      * 首次同步前调用, 之后每条记录都有稳定的跨设备标识。

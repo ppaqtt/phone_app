@@ -311,6 +311,11 @@ interface NoteDao {
     @Query("SELECT * FROM notes")
     suspend fun getAllOnceIncludingDeleted(): List<NoteEntity>
 
+    /** 静态站导出: 某分类下全部有效笔记 (非响应式) */
+    @Transaction
+    @Query("SELECT * FROM notes WHERE category_id = :categoryId AND deleted_at IS NULL ORDER BY updated_at DESC")
+    suspend fun getByCategoryOnce(categoryId: Long): List<NoteWithCategory>
+
     @Query("SELECT * FROM notes WHERE sync_id = :syncId LIMIT 1")
     suspend fun findBySyncId(syncId: String): NoteEntity?
 
