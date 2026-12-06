@@ -9,15 +9,15 @@ plugins {
 }
 
 android {
-    namespace = "com.example.notes"
+    namespace = "com.qingjian.notes"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.notes"
+        applicationId = "com.qingjian.notes"
         minSdk = 24
         targetSdk = 34
-        versionCode = 54
-        versionName = "1.20.24"
+        versionCode = 63
+        versionName = "1.38.00"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -95,6 +95,11 @@ android {
                 "/META-INF/DEPENDENCIES",
                 "/META-INF/LICENSE*",
                 "/META-INF/NOTICE*"
+            )
+        }
+        jniLibs {
+            excludes += setOf(
+                "**/liblog.so"
             )
         }
     }
