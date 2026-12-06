@@ -3,6 +3,9 @@ package com.example.notes.ui.screens
 import android.Manifest
 import android.app.DatePickerDialog
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaMetadataRetriever
+import android.media.MediaPlayer
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,11 +66,16 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Redo
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -83,6 +91,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -107,12 +116,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import timber.log.Timber
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.example.notes.data.NoteEntity
 import com.example.notes.repository.NotesRepository
+import com.example.notes.ui.components.ChecklistBlock
 import com.example.notes.ui.components.CodeBlock
 import com.example.notes.ui.components.CodeBlockSpan
 import com.example.notes.ui.components.FindBar
@@ -120,11 +132,17 @@ import com.example.notes.ui.components.MarkdownTable
 import com.example.notes.ui.components.TableData
 import com.example.notes.ui.components.findAllMatches
 import com.example.notes.ui.components.findCodeBlocks
+import com.example.notes.ui.components.parseChecklist
 import com.example.notes.ui.components.parseMarkdownTable
+import com.example.notes.ui.components.toggleChecklistAt
 import com.example.notes.ui.theme.NoteSwatches
 import com.example.notes.ui.viewmodel.NotesViewModel
+import com.example.notes.util.AudioRecorder
+import com.example.notes.util.FlashcardDraft
+import com.example.notes.util.FlashcardGenerator
 import com.example.notes.util.ImageUtils
 import com.example.notes.util.ReminderManager
+import com.example.notes.util.TtsSpeaker
 import com.example.notes.util.insertAtCursor
 import com.example.notes.util.toastLong
 import com.example.notes.util.toastShort
@@ -136,6 +154,7 @@ import com.example.notes.util.wrapSelectionWithTag
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.math.sqrt
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -272,7 +291,7 @@ fun NoteEditScreen(
             }
         }
     }
-    // 录音权限请求
+    // 录音权限请求 (语音转文字)
     val requestRecordAudio = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted: Boolean ->
@@ -280,6 +299,89 @@ fun NoteEditScreen(
             speechHelper.startListening("zh-CN")
         } else {
             context.toastShort("需要录音权限才能使用语音转文字")
+        }
+    }
+
+    // === 真实录音 (MediaRecorder → 应用私有目录 .m4a) ===
+    val audioRecorder = remember { AudioRecorder(context.applicationContext) }
+    var isRecording by remember { mutableStateOf(false) }
+    var recordStartMs by remember { mutableStateOf(0L) }
+    var recordSeconds by remember { mutableStateOf(0) }
+    val recordAmplitudes = remember { mutableStateListOf<Float>() }
+
+    val startRecording: () -> Unit = {
+        if (audioRecorder.start()) {
+            recordStartMs = System.currentTimeMillis()
+            recordSeconds = 0
+            recordAmplitudes.clear()
+            isRecording = true
+        } else {
+            context.toastShort("无法开始录音，请检查麦克风是否被占用")
+        }
+    }
+    val stopRecording: () -> Unit = {
+        val result = audioRecorder.stop()
+        isRecording = false
+        if (result != null) {
+            val marker = "🎵 [音频](${result.uri})"
+            content = if (content.text.isBlank()) {
+                content.copy(text = marker)
+            } else {
+                content.copy(text = content.text.trimEnd('\n') + "\n" + marker)
+            }
+            if (!audioUris.contains(result.uri)) audioUris.add(result.uri)
+            pushHistory()
+            context.toastShort("已插入录音 ${formatDuration(result.durationMs)}")
+        } else {
+            context.toastShort("录音保存失败")
+        }
+    }
+    val requestRecordPermission = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted: Boolean ->
+        if (granted) startRecording() else context.toastShort("需要麦克风权限才能录音")
+    }
+    val toggleRecording: () -> Unit = {
+        if (isRecording) {
+            stopRecording()
+        } else if (
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            startRecording()
+        } else {
+            requestRecordPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    LaunchedEffect(isRecording) {
+        if (!isRecording) return@LaunchedEffect
+        while (true) {
+            delay(80L)
+            val amplitude = audioRecorder.currentAmplitude()
+            recordAmplitudes.add(amplitude)
+            if (recordAmplitudes.size > 48) recordAmplitudes.removeAt(0)
+            recordSeconds = ((System.currentTimeMillis() - recordStartMs) / 1000L).toInt()
+        }
+    }
+
+    // === TTS 朗读 ===
+    val ttsSpeaker = remember { TtsSpeaker(context.applicationContext) }
+    var isSpeaking by remember { mutableStateOf(false) }
+    LaunchedEffect(ttsSpeaker) {
+        ttsSpeaker.onSpeakingChanged = { speaking -> isSpeaking = speaking }
+    }
+
+    // === 笔记转闪卡 ===
+    var showFlashcardDialog by remember { mutableStateOf(false) }
+    var flashDrafts by remember { mutableStateOf<List<FlashcardDraft>>(emptyList()) }
+    var flashSelected by remember { mutableStateOf<Set<Int>>(emptySet()) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            audioRecorder.cancel()
+            ttsSpeaker.shutdown()
         }
     }
 
@@ -752,6 +854,77 @@ fun NoteEditScreen(
                             onDismissRequest = { showExportMenu = false }
                         ) {
                             DropdownMenuItem(
+                                text = { Text(if (isSpeaking) "停止朗读" else "朗读笔记") },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.RecordVoiceOver, contentDescription = "朗读")
+                                },
+                                onClick = {
+                                    showExportMenu = false
+                                    if (isSpeaking) {
+                                        ttsSpeaker.stop()
+                                    } else {
+                                        val rangeStart = minOf(
+                                            content.selection.start,
+                                            content.selection.end
+                                        )
+                                        val rangeEnd = maxOf(
+                                            content.selection.start,
+                                            content.selection.end
+                                        )
+                                        val selectedText = if (rangeEnd > rangeStart) {
+                                            content.text.substring(rangeStart, rangeEnd)
+                                        } else {
+                                            ""
+                                        }
+                                        val textToRead = if (selectedText.isNotBlank()) {
+                                            selectedText
+                                        } else {
+                                            listOf(title, content.text)
+                                                .filter { it.isNotBlank() }
+                                                .joinToString("\n")
+                                        }
+                                        when {
+                                            textToRead.isBlank() ->
+                                                context.toastShort("没有可朗读的内容")
+                                            !ttsSpeaker.isReady ->
+                                                context.toastShort("语音引擎正在初始化，请稍后再试")
+                                            !ttsSpeaker.speak(textToRead) ->
+                                                context.toastShort("朗读失败")
+                                        }
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("生成闪卡") },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.School, contentDescription = "闪卡")
+                                },
+                                onClick = {
+                                    showExportMenu = false
+                                    val rangeStart = minOf(
+                                        content.selection.start,
+                                        content.selection.end
+                                    )
+                                    val rangeEnd = maxOf(
+                                        content.selection.start,
+                                        content.selection.end
+                                    )
+                                    val source = if (rangeEnd > rangeStart) {
+                                        content.text.substring(rangeStart, rangeEnd)
+                                    } else {
+                                        content.text
+                                    }
+                                    val drafts = FlashcardGenerator.generate(title, source)
+                                    if (drafts.isEmpty()) {
+                                        context.toastShort("没有识别到可生成的知识点")
+                                    } else {
+                                        flashDrafts = drafts
+                                        flashSelected = drafts.indices.toSet()
+                                        showFlashcardDialog = true
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("导出为 PDF") },
                                 leadingIcon = {
                                     Icon(Icons.Filled.PictureAsPdf, contentDescription = "PDF")
@@ -898,6 +1071,12 @@ fun NoteEditScreen(
                 imageUris = imageUris,
                 audioUris = audioUris,
                 onRemoveImage = { imageUris.remove(it) },
+                onToggleChecklist = { itemIndex ->
+                    toggleChecklistAt(content.text, itemIndex)?.let { (newText, caret) ->
+                        content = content.copy(text = newText, selection = TextRange(caret))
+                        pushHistory()
+                    }
+                },
                 onTableEdit = { oldBlock, newBlock -> replaceTableBlock(oldBlock, newBlock) },
                 modifier = Modifier
                     .weight(1f, fill = true)
@@ -925,16 +1104,12 @@ fun NoteEditScreen(
                         pickAudio.launch(arrayOf("audio/*"))
                     },
                     onToggleTodo = {
-                        // 切换: 若内容末尾是 ☐, 去掉它; 否则加上
-                        val marker = "☐ "
-                        val newText = if (content.text.endsWith(marker)) {
-                            content.text.dropLast(marker.length)
-                        } else if (content.text.isEmpty()) {
-                            marker
-                        } else {
-                            content.text.trimEnd('\n') + "\n" + marker
-                        }
-                        content = content.copy(text = newText)
+                        // Markdown 清单: 确保从新行开始插入 "- [ ] ", 正文里会渲染成可勾选块
+                        val needsNewline = content.text.isNotEmpty() && !content.text.endsWith("\n")
+                        content = insertAtCursor(
+                            content,
+                            (if (needsNewline) "\n" else "") + "- [ ] "
+                        )
                         pushHistory()
                         selectedTool = null
                     },
@@ -1002,6 +1177,11 @@ fun NoteEditScreen(
                     },
                     speechText = speechText,
                     isListening = isListening,
+                    // 真实录音
+                    isRecording = isRecording,
+                    recordSeconds = recordSeconds,
+                    recordAmplitudes = recordAmplitudes.toList(),
+                    onRecordToggle = toggleRecording,
                     // F17: OCR 文字识别
                     onOcrClick = {
                         pickOcrImage.launch(
@@ -1148,6 +1328,60 @@ fun NoteEditScreen(
             onConfirm = { newTags ->
                 tags = newTags
                 showTagsDialog = false
+            }
+        )
+    }
+
+    // 生成闪卡对话框
+    if (showFlashcardDialog) {
+        FlashcardGenerateDialog(
+            drafts = flashDrafts,
+            selected = flashSelected,
+            onToggle = { index ->
+                flashSelected = if (flashSelected.contains(index)) {
+                    flashSelected - index
+                } else {
+                    flashSelected + index
+                }
+            },
+            onToggleAll = {
+                flashSelected = if (flashSelected.size == flashDrafts.size) {
+                    emptySet()
+                } else {
+                    flashDrafts.indices.toSet()
+                }
+            },
+            onDismiss = { showFlashcardDialog = false },
+            onConfirm = {
+                val chosen = flashDrafts.filterIndexed { index, _ ->
+                    flashSelected.contains(index)
+                }
+                if (chosen.isEmpty()) {
+                    context.toastShort("请至少选择一张卡片")
+                } else if (!busy) {
+                    busy = true
+                    scope.launch {
+                        try {
+                            if (lastSaved == null) saveNote()
+                            val noteId = lastSaved?.id ?: 0L
+                            if (noteId == 0L) {
+                                context.toastShort("请先保存笔记")
+                            } else {
+                                viewModel.addFlashcards(noteId, chosen) { count ->
+                                    context.toastShort(
+                                        if (count > 0) "已生成 $count 张闪卡" else "卡片已存在，没有新增"
+                                    )
+                                }
+                                showFlashcardDialog = false
+                            }
+                        } catch (e: Exception) {
+                            Timber.tag("NoteEditScreen").e(e, "generate flashcards failed")
+                            context.toastShort("生成失败: ${e.message}")
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }
             }
         )
     }
@@ -1437,11 +1671,38 @@ private fun NoteBody(
     imageUris: List<String>,
     audioUris: List<String>,
     onRemoveImage: (String) -> Unit,
+    onToggleChecklist: (Int) -> Unit,
     onTableEdit: (oldBlock: String, newBlock: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    // 音频播放: 同一时间只播一条
+    var playingUri by remember { mutableStateOf<String?>(null) }
+    val mediaPlayer = remember { MediaPlayer() }
+    DisposableEffect(Unit) {
+        onDispose { runCatching { mediaPlayer.release() } }
+    }
+    LaunchedEffect(playingUri) {
+        val uri = playingUri
+        if (uri == null) {
+            runCatching { mediaPlayer.reset() }
+            return@LaunchedEffect
+        }
+        runCatching {
+            mediaPlayer.reset()
+            mediaPlayer.setDataSource(context, Uri.parse(uri))
+            mediaPlayer.setOnCompletionListener { playingUri = null }
+            mediaPlayer.setOnPreparedListener { it.start() }
+            mediaPlayer.prepareAsync()
+        }.onFailure {
+            context.toastShort("无法播放该音频")
+            playingUri = null
+        }
+    }
     // 解析整段内容, 找出所有表格块的 (startIndex, endIndex) 和 TableData
     val tableBlocks = remember(content.text) { findTableBlocks(content.text) }
+    // 解析 Markdown 清单行 (- [ ] / - [x])
+    val checklistItems = remember(content.text) { parseChecklist(content.text) }
 
     // P-FIX3: codeBlocks 的 remember 必须放在 LazyColumn 内容 lambda **外**,
     // 与 tableBlocks 同级. 否则 Kotlin 1.8.22 推断 LazyColumn 的 content
@@ -1482,22 +1743,42 @@ private fun NoteBody(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                     audioUris.forEach { uri ->
+                        val duration = rememberAudioDuration(uri)
+                        val isPlaying = playingUri == uri
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { playingUri = if (isPlaying) null else uri }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Icon(Icons.Filled.AudioFile, contentDescription = "音频文件", tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.size(8.dp))
-                            Text(
-                                text = "音频: " + uri.substringAfterLast('/').take(28),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                contentDescription = if (isPlaying) "停止播放" else "播放音频",
+                                tint = MaterialTheme.colorScheme.primary
                             )
+                            Spacer(Modifier.size(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (isPlaying) "正在播放…" else "音频",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = uri.substringAfterLast('/').take(28),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (duration != null && duration > 0) {
+                                Text(
+                                    text = formatDuration(duration),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -1521,6 +1802,24 @@ private fun NoteBody(
                     )
                 }
             )
+        }
+        // 清单块: Markdown - [ ] / - [x] 渲染为可点击复选框
+        if (checklistItems.isNotEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                ) {
+                    Text(
+                        text = "清单 ${checklistItems.count { it.checked }}/${checklistItems.size}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    ChecklistBlock(items = checklistItems, onToggle = onToggleChecklist)
+                }
+            }
         }
         // F14: 代码块检测 + 高亮渲染
         // 解析整段内容, 找出所有 ```lang ... ``` 块
@@ -1731,6 +2030,11 @@ private fun ToolPanel(
     onSpeechClick: () -> Unit,
     speechText: String,
     isListening: Boolean,
+    // 真实录音
+    isRecording: Boolean,
+    recordSeconds: Int,
+    recordAmplitudes: List<Float>,
+    onRecordToggle: () -> Unit,
     // F17: OCR 文字识别
     onOcrClick: () -> Unit
 ) {
@@ -1789,7 +2093,11 @@ private fun ToolPanel(
             BottomTool.SPEECH -> SpeechPanel(
                 onSpeechClick = onSpeechClick,
                 speechText = speechText,
-                isListening = isListening
+                isListening = isListening,
+                isRecording = isRecording,
+                recordSeconds = recordSeconds,
+                recordAmplitudes = recordAmplitudes,
+                onRecordToggle = onRecordToggle
             )
             BottomTool.MORE -> Row(
                 modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -2120,7 +2428,7 @@ private fun TodoPanel(onToggle: () -> Unit) {
     ) {
         ToolSubItem(
             icon = Icons.Filled.CheckBoxOutlineBlank,
-            label = "待办",
+            label = "勾选清单",
             onClick = onToggle
         )
     }
@@ -2145,12 +2453,16 @@ private fun ToolSubItem(
     }
 }
 
-/* ---------- F16: 语音转文字面板 ---------- */
+/* ---------- F16: 语音转文字 + 真实录音面板 ---------- */
 @Composable
 private fun SpeechPanel(
     onSpeechClick: () -> Unit,
     speechText: String,
-    isListening: Boolean
+    isListening: Boolean,
+    isRecording: Boolean,
+    recordSeconds: Int,
+    recordAmplitudes: List<Float>,
+    onRecordToggle: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -2158,39 +2470,117 @@ private fun SpeechPanel(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 麦克风大按钮
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(
-                    if (isListening) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant
-                )
-                .clickable { onSpeechClick() },
-            contentAlignment = Alignment.Center
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(36.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                Icons.Filled.Mic,
-                contentDescription = "语音输入",
-                tint = if (isListening) MaterialTheme.colorScheme.onPrimary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(32.dp)
-            )
+            // 语音转文字
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isListening) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        )
+                        .clickable { onSpeechClick() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Mic,
+                        contentDescription = "语音输入",
+                        tint = if (isListening) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (isListening) "点击停止" else "语音转文字",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            // 真实录音
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isRecording) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        )
+                        .clickable { onRecordToggle() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isRecording) Icons.Filled.Stop
+                        else Icons.Filled.RecordVoiceOver,
+                        contentDescription = if (isRecording) "停止录音" else "开始录音",
+                        tint = if (isRecording) MaterialTheme.colorScheme.onError
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (isRecording) "停止录音" else "录音",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = if (isListening) "正在聆听... 点击停止" else "点击开始语音输入",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (speechText.isNotBlank()) {
-            Spacer(Modifier.height(4.dp))
+        if (isRecording) {
+            Spacer(Modifier.height(10.dp))
+            RecordWaveform(recordAmplitudes)
+            Spacer(Modifier.height(6.dp))
             Text(
-                text = speechText,
+                text = "正在录音 ${formatDuration(recordSeconds * 1000L)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        } else if (isListening || speechText.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = if (isListening) "正在聆听... 点击停止" else speechText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary
             )
+        }
+    }
+}
+
+/** 录音中的实时波形: 48 根柱子, 高度随音量平方根变化 */
+@Composable
+private fun RecordWaveform(recordAmplitudes: List<Float>) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val recent = recordAmplitudes.takeLast(48)
+        if (recent.isEmpty()) {
+            Text(
+                text = "准备录音…",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            recent.forEach { amplitude ->
+                val barHeight = (4 + sqrt(amplitude.coerceIn(0f, 1f)) * 28).dp
+                Box(
+                    modifier = Modifier
+                        .width(3.dp)
+                        .height(barHeight)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            }
         }
     }
 }
@@ -2207,7 +2597,7 @@ private fun BottomToolbar(
         BottomTool.COLUMNS to (Icons.Filled.Layers to "分栏"),
         BottomTool.TEXT to (Icons.Filled.TextFields to "Aa"),
         BottomTool.LIST to (Icons.Filled.FormatListBulleted to "列表"),
-        BottomTool.TODO to (Icons.Filled.CheckBoxOutlineBlank to "待办"),
+        BottomTool.TODO to (Icons.Filled.CheckBoxOutlineBlank to "清单"),
         BottomTool.IMAGE to (Icons.Filled.Image to "图片"),
         BottomTool.SPEECH to (Icons.Filled.Mic to "语音"),
         BottomTool.MORE to (Icons.Filled.Add to "⊕")
@@ -2352,4 +2742,111 @@ private fun flattenCategoriesForSelect(
     }
     walk(roots, 0)
     return result
+}
+
+/* ============================================================== */
+/* 录音时长格式化                                                    */
+/* ============================================================== */
+private fun formatDuration(ms: Long): String {
+    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
+}
+
+/** 异步读取音频时长, 用于音频条显示 "0:12" */
+@Composable
+private fun rememberAudioDuration(uri: String): Long? {
+    val context = LocalContext.current
+    var duration by remember(uri) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(uri) {
+        duration = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(context, Uri.parse(uri))
+                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                    ?.toLongOrNull()
+            } catch (e: Exception) {
+                null
+            } finally {
+                runCatching { retriever.release() }
+            }
+        }
+    }
+    return duration
+}
+
+/* ============================================================== */
+/* 生成闪卡对话框                                                    */
+/* ============================================================== */
+@Composable
+private fun FlashcardGenerateDialog(
+    drafts: List<FlashcardDraft>,
+    selected: Set<Int>,
+    onToggle: (Int) -> Unit,
+    onToggleAll: () -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("生成闪卡 (${selected.size}/${drafts.size})") },
+        text = {
+            Column {
+                Text(
+                    text = "从笔记中抽取了以下问答，取消勾选不需要的：",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(modifier = Modifier.height(320.dp)) {
+                    itemsIndexed(drafts) { index, draft ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onToggle(index) }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Checkbox(
+                                checked = selected.contains(index),
+                                onCheckedChange = { onToggle(index) }
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(top = 6.dp)
+                            ) {
+                                Text(
+                                    text = draft.front,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = draft.back,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text("生成") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onToggleAll) {
+                    Text(if (selected.size == drafts.size) "全不选" else "全选")
+                }
+                TextButton(onClick = onDismiss) { Text("取消") }
+            }
+        }
+    )
 }

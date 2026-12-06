@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -222,6 +223,30 @@ interface CategoryDao {
      * F1: 导入备份前清空 categories 表。
      */
     @Query("DELETE FROM categories")
+    suspend fun clearAll()
+}
+
+/** 记忆闪卡 DAO (SM-2 复习调度) */
+@Dao
+interface FlashcardDao {
+
+    @Query("SELECT * FROM flashcards ORDER BY due_at ASC, created_at ASC")
+    fun observeAll(): Flow<List<FlashcardEntity>>
+
+    /** 去重判断: 同一笔记下 front + back 完全相同的卡片不重复生成 */
+    @Query("SELECT COUNT(*) FROM flashcards WHERE note_id = :noteId AND front = :front AND back = :back")
+    suspend fun countSame(noteId: Long, front: String, back: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(cards: List<FlashcardEntity>)
+
+    @Update
+    suspend fun update(card: FlashcardEntity)
+
+    @Query("DELETE FROM flashcards WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM flashcards")
     suspend fun clearAll()
 }
 

@@ -35,7 +35,8 @@ class NotesApplication : Application() {
             database = database,
             noteDao = database.noteDao(),
             categoryDao = database.categoryDao(),
-            noteImageDao = database.noteImageDao()
+            noteImageDao = database.noteImageDao(),
+            flashcardDao = database.flashcardDao()
         )
     }
 

@@ -13,7 +13,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * 启用外键约束 (SQLite 默认关闭), 防止删除分类时存在孤儿 category_id。
  */
 @Database(
-    entities = [NoteEntity::class, CategoryEntity::class, NoteImageEntity::class, TodoEntity::class],
+    entities = [
+        NoteEntity::class,
+        CategoryEntity::class,
+        NoteImageEntity::class,
+        TodoEntity::class,
+        FlashcardEntity::class
+    ],
+    // v11 → v12: 添加 flashcards 表（SM-2 记忆闪卡）
     // v10 → v11: 添加 todos 表（待办任务）
     // v9 → v10: 给 notes 加 tags / reminder_time / priority / created_at 索引,
     //           给 note_images 加 position 索引 (手动 MIGRATION_9_10)
@@ -22,7 +29,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     // F15: v6 → v7 给 notes 加 reminder_repeat 字段
     // F2: v5 → v6 给 notes 加 deleted_at 字段
     // P98: v4 → v5 给 notes.category_id 加外键
-    version = 11,
+    version = 12,
     // P110-FIX: 移除所有 AutoMigration, 改用手动 Migration。
     // 原因: AutoMigration 需要历史 schema JSON (5.json/6.json/7.json/8.json)
     // 做对比验证, 但项目首次 build 时这些文件不存在, 编译会失败。
@@ -36,6 +43,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun noteImageDao(): NoteImageDao
     abstract fun todoDao(): TodoDao
+    abstract fun flashcardDao(): FlashcardDao
 
     companion object {
         @Volatile
@@ -101,6 +109,43 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_todos_reminder_time` ON `todos` (`reminder_time`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_todos_created_at` ON `todos` (`created_at`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_todos_is_completed` ON `todos` (`is_completed`)")
+            }
+        }
+
+        /**
+         * v11 → v12: 添加 flashcards 表（SM-2 记忆闪卡）。
+         * 字段与 FlashcardEntity 保持一致, 默认值必须与实体的 defaultValue 对齐,
+         * 否则 Room 在首次启动校验 schema 时会报 "Migration didn't properly handle"。
+         */
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `flashcards` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `note_id` INTEGER,
+                        `front` TEXT NOT NULL,
+                        `back` TEXT NOT NULL,
+                        `ease_factor` REAL NOT NULL DEFAULT 2.5,
+                        `interval_days` INTEGER NOT NULL DEFAULT 0,
+                        `repetitions` INTEGER NOT NULL DEFAULT 0,
+                        `due_at` INTEGER NOT NULL,
+                        `last_reviewed_at` INTEGER,
+                        `created_at` INTEGER NOT NULL,
+                        `updated_at` INTEGER NOT NULL,
+                        FOREIGN KEY(`note_id`) REFERENCES `notes`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_flashcards_note_id` ON `flashcards` (`note_id`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_flashcards_due_at` ON `flashcards` (`due_at`)")
+            }
+        }
+
+        /** v12 → v11: 降级时删除 flashcards 表 */
+        private val MIGRATION_12_11 = object : Migration(12, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS `index_flashcards_note_id`")
+                db.execSQL("DROP INDEX IF EXISTS `index_flashcards_due_at`")
+                db.execSQL("DROP TABLE IF EXISTS `flashcards`")
             }
         }
 
@@ -203,7 +248,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .addMigrations(
                     MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
                     MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_10,
-                    MIGRATION_10_9
+                    MIGRATION_11_12, MIGRATION_12_11, MIGRATION_10_9
                 )
                 // 启用 SQLite 外键约束, 保护 category_id 引用完整性
                 .addCallback(object : Callback() {

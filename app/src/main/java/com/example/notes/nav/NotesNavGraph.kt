@@ -14,7 +14,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.notes.NotesApplication
+import com.example.notes.ui.screens.CalendarScreen
 import com.example.notes.ui.screens.CategoriesScreen
+import com.example.notes.ui.screens.FlashcardScreen
 import com.example.notes.ui.screens.NoteEditScreen
 import com.example.notes.ui.screens.NotesListScreen
 import com.example.notes.ui.screens.SearchScreen
@@ -39,6 +41,10 @@ object Routes {
     const val STATS = "stats"
     // 待办任务
     const val TODOS = "todos"
+    // 日历回顾
+    const val CALENDAR = "calendar"
+    // 记忆卡片
+    const val FLASHCARDS = "flashcards"
 
     fun edit(noteId: Long) = "edit/$noteId"
 }
@@ -115,7 +121,11 @@ fun NotesNavGraph(
                 // F13: 统计
                 onOpenStats = { navController.navigate(Routes.STATS) { launchSingleTop = true } },
                 // 待办任务
-                onOpenTodos = { navController.navigate(Routes.TODOS) { launchSingleTop = true } }
+                onOpenTodos = { navController.navigate(Routes.TODOS) { launchSingleTop = true } },
+                // 日历回顾
+                onOpenCalendar = { navController.navigate(Routes.CALENDAR) { launchSingleTop = true } },
+                // 记忆卡片
+                onOpenFlashcards = { navController.navigate(Routes.FLASHCARDS) { launchSingleTop = true } }
             )
         }
         composable(
@@ -172,6 +182,21 @@ fun NotesNavGraph(
         // 待办任务
         composable(Routes.TODOS) {
             TodoListScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+        // 日历回顾
+        composable(Routes.CALENDAR) {
+            CalendarScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onOpenNote = { id -> navController.navigate(Routes.edit(id)) { launchSingleTop = true } }
+            )
+        }
+        // 记忆卡片
+        composable(Routes.FLASHCARDS) {
+            FlashcardScreen(
+                viewModel = viewModel,
                 onBack = { navController.popBackStack() }
             )
         }

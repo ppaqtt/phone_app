@@ -6,12 +6,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.notes.data.CategoryEntity
+import com.example.notes.data.FlashcardEntity
 import com.example.notes.data.NoteEntity
 import com.example.notes.data.NoteWithCategory
 import com.example.notes.data.NoteWithCategoryAndImages
 import com.example.notes.repository.NotesRepository
 import com.example.notes.util.BackupManager
 import com.example.notes.util.BackupPayload
+import com.example.notes.util.FlashcardDraft
+import com.example.notes.util.SpacedRepetition
 import com.example.notes.widget.NotesAppWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,10 +26,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.Calendar
 
 enum class NoteSortOrder {
     UPDATED_DESC,    // 更新时间降序 (默认)
@@ -100,6 +105,60 @@ class NotesViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = NotesUiState(isLoading = true)
         )
+
+    /**
+     * 全部有效笔记 (不受分类筛选/搜索影响), 供日历视图与首页"去年今天"使用。
+     * 与 [uiState] 分开订阅, 避免用户筛选分类后日历变空。
+     */
+    val allNotes: StateFlow<List<NoteWithCategory>> = repository.observeNotes()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
+    /** 去年今天创建的笔记 (月/日相同, 年份 -1) */
+    val lastYearToday: StateFlow<List<NoteWithCategory>> = repository.observeNotes()
+        .map { notes ->
+            val today = Calendar.getInstance()
+            notes.filter { nwc ->
+                val then = Calendar.getInstance().apply { timeInMillis = nwc.note.createdAt }
+                then.get(Calendar.YEAR) == today.get(Calendar.YEAR) - 1 &&
+                    then.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
+            }.sortedByDescending { it.note.createdAt }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
+    // --- 记忆闪卡 (SM-2) --------------------------------------------------
+
+    val flashcards: StateFlow<List<FlashcardEntity>> = repository.observeFlashcards()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
+    fun addFlashcards(noteId: Long, drafts: List<FlashcardDraft>, onDone: (Int) -> Unit = {}) {
+        launchSafe("addFlashcards") {
+            val count = repository.addFlashcards(noteId, drafts)
+            onDone(count)
+        }
+    }
+
+    /** 按 SM-2 记录一次复习, 更新下次到期时间 */
+    fun reviewFlashcard(card: FlashcardEntity, quality: Int) {
+        launchSafe("reviewFlashcard") {
+            repository.updateFlashcard(SpacedRepetition.review(card, quality))
+        }
+    }
+
+    fun deleteFlashcard(id: Long) {
+        launchSafe("deleteFlashcard") { repository.deleteFlashcard(id) }
+    }
 
     // --- F13: 统计 --------------------------------------------------------
 

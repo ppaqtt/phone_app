@@ -2,6 +2,8 @@ package com.example.notes.repository
 
 import com.example.notes.data.CategoryDao
 import com.example.notes.data.CategoryEntity
+import com.example.notes.data.FlashcardDao
+import com.example.notes.data.FlashcardEntity
 import com.example.notes.data.NoteDao
 import com.example.notes.data.NoteEntity
 import com.example.notes.data.NoteImageDao
@@ -10,6 +12,7 @@ import com.example.notes.data.NoteStatsRow
 import com.example.notes.data.NoteWithCategory
 import com.example.notes.data.NoteWithCategoryAndImages
 import com.example.notes.util.BackupPayload
+import com.example.notes.util.FlashcardDraft
 import androidx.room.RoomDatabase
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +37,8 @@ class NotesRepository(
     private val database: RoomDatabase,
     private val noteDao: NoteDao,
     private val categoryDao: CategoryDao,
-    private val noteImageDao: NoteImageDao
+    private val noteImageDao: NoteImageDao,
+    private val flashcardDao: FlashcardDao
 ) {
 
     // --- Notes -----------------------------------------------------------
@@ -208,6 +212,40 @@ class NotesRepository(
     /** F13: 一次性取全量笔记内容投影, 客户端做字数/分类/月度统计 */
     suspend fun getStatsRows(): List<NoteStatsRow> = noteDao.getContentForStats()
 
+    // --- Flashcards (SM-2) ----------------------------------------------
+
+    fun observeFlashcards(): Flow<List<FlashcardEntity>> = flashcardDao.observeAll()
+
+    /**
+     * 把一组草稿写为卡片。同一笔记下 front + back 完全相同的卡片会被跳过,
+     * 避免用户反复点"生成闪卡"产生重复卡片。
+     * @return 实际新增的卡片数
+     */
+    suspend fun addFlashcards(noteId: Long, drafts: List<FlashcardDraft>): Int {
+        if (drafts.isEmpty()) return 0
+        val now = System.currentTimeMillis()
+        val fresh = drafts.filter { draft ->
+            flashcardDao.countSame(noteId, draft.front, draft.back) == 0
+        }
+        if (fresh.isEmpty()) return 0
+        flashcardDao.insertAll(fresh.map { draft ->
+            FlashcardEntity(
+                noteId = noteId,
+                front = draft.front,
+                back = draft.back,
+                dueAt = now,
+                createdAt = now,
+                updatedAt = now
+            )
+        })
+        return fresh.size
+    }
+
+    suspend fun updateFlashcard(card: FlashcardEntity) =
+        flashcardDao.update(card.copy(updatedAt = System.currentTimeMillis()))
+
+    suspend fun deleteFlashcard(id: Long) = flashcardDao.deleteById(id)
+
     // --- Note Images -----------------------------------------------------
 
     fun observeNoteImages(noteId: Long): Flow<List<NoteImageEntity>> =
@@ -265,6 +303,7 @@ class NotesRepository(
      */
     suspend fun clearAllNotesAndRelated() {
         database.withTransaction {
+            flashcardDao.clearAll()
             noteImageDao.clearAll()
             noteDao.clearAll()
             categoryDao.clearAll()

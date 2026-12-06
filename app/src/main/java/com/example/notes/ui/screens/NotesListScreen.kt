@@ -25,7 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Grade
@@ -57,6 +60,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -76,6 +80,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.notes.data.NoteWithCategory
@@ -99,10 +104,13 @@ fun NotesListScreen(
     onOpenSettings: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenStats: () -> Unit,
-    onOpenTodos: () -> Unit
+    onOpenTodos: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenFlashcards: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+    val lastYearToday by viewModel.lastYearToday.collectAsState()
     val scope = rememberCoroutineScope()
     // P97: SnackBar 宿主, 用于显示删除撤销
     val snackbarHostState = remember { SnackbarHostState() }
@@ -241,6 +249,24 @@ fun NotesListScreen(
                                     onOpenTodos()
                                 }
                             )
+                            // 日历回顾入口
+                            DropdownMenuItem(
+                                text = { Text("日历回顾") },
+                                leadingIcon = { Icon(Icons.Filled.DateRange, contentDescription = "日历") },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onOpenCalendar()
+                                }
+                            )
+                            // 记忆卡片入口
+                            DropdownMenuItem(
+                                text = { Text("记忆卡片") },
+                                leadingIcon = { Icon(Icons.Filled.School, contentDescription = "记忆卡片") },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onOpenFlashcards()
+                                }
+                            )
                         }
                     }
                 },
@@ -298,6 +324,15 @@ fun NotesListScreen(
                         }
                     )
                 }
+            }
+
+            // 去年今天: 只在有同日历史笔记时出现
+            if (!state.isLoading && lastYearToday.isNotEmpty()) {
+                LastYearTodayCard(
+                    notes = lastYearToday,
+                    onOpenFirst = { onOpenNote(lastYearToday.first().note.id) },
+                    onOpenCalendar = onOpenCalendar
+                )
             }
 
             // 加载中: 数据未到时显示进度条, 避免空白闪屏
@@ -782,6 +817,53 @@ private fun EmptyState(onAdd: () -> Unit, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+private fun LastYearTodayCard(
+    notes: List<NoteWithCategory>,
+    onOpenFirst: () -> Unit,
+    onOpenCalendar: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onOpenFirst)
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Filled.History,
+                contentDescription = "去年今天",
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "去年今天 · ${notes.size} 条",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    text = notes.first().note.title.ifBlank { "无标题" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            TextButton(onClick = onOpenCalendar) {
+                Text("日历")
+            }
         }
     }
 }
