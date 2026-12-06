@@ -2,6 +2,8 @@ package com.qingjian.notes.repository
 
 import com.qingjian.notes.data.BacklinkScanStateDao
 import com.qingjian.notes.data.BacklinkScanStateEntity
+import com.qingjian.notes.data.AttachmentItem
+import com.qingjian.notes.data.AttachmentKind
 import com.qingjian.notes.data.CategoryDao
 import com.qingjian.notes.data.CategoryEntity
 import com.qingjian.notes.data.NoteAttachmentDao
@@ -33,6 +35,7 @@ import com.qingjian.notes.data.UserNoteTemplateDao
 import com.qingjian.notes.data.UserNoteTemplateEntity
 import com.qingjian.notes.util.BackupManager
 import com.qingjian.notes.util.BackupPayload
+import android.net.Uri
 import androidx.room.RoomDatabase
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +44,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.UUID
+
+/** 正文里音频附件的 Markdown 语法: [音频](content://...) */
+private val AUDIO_LINK_REGEX = Regex("\\[音频\\]\\(([^)]+)\\)")
 
 /**
  * Single source of truth for the UI layer. The ViewModel never talks to the
@@ -109,7 +115,8 @@ class NotesRepository(
                         existing?.syncId?.ifBlank { UUID.randomUUID().toString() }
                             ?: UUID.randomUUID().toString()
                     },
-                    deletedAt = existing?.deletedAt ?: note.deletedAt
+                    deletedAt = existing?.deletedAt ?: note.deletedAt,
+                    lastViewedAt = existing?.lastViewedAt ?: note.lastViewedAt
                 )
             )
             note.id
@@ -428,6 +435,7 @@ class NotesRepository(
                         createdAt = if (n.createdAt == 0L) System.currentTimeMillis() else n.createdAt,
                         updatedAt = if (n.updatedAt == 0L) System.currentTimeMillis() else n.updatedAt,
                         deletedAt = n.deletedAt,
+                        lastViewedAt = n.lastViewedAt,
                         syncId = n.syncId.orEmpty()
                     )
                 )
@@ -688,6 +696,67 @@ class NotesRepository(
         } else {
             noteDao.getByCategoryOnce(categoryId).map { it.note }
         }
+
+    /** 打开笔记时记录查看时间 (每日回顾加权依据) */
+    suspend fun markViewed(id: Long) = noteDao.markViewed(id)
+
+    // --- 附件中心 --------------------------------------------------------
+
+    /**
+     * 全库附件: 图片 (note_images) + 音频 (正文 `[音频](uri)`)。
+     * 只列未删除笔记; 删除的笔记仍参与 orphan 引用判断, 避免恢复后丢附件。
+     */
+    fun observeAttachmentItems(): Flow<List<AttachmentItem>> = combine(
+        noteDao.observeAll(),
+        noteImageDao.observeAllImages()
+    ) { notes, images ->
+        val noteById = notes.associateBy { it.note.id }
+        val items = ArrayList<AttachmentItem>(images.size + 8)
+        images.forEach { image ->
+            val note = noteById[image.noteId] ?: return@forEach
+            items.add(
+                AttachmentItem(
+                    key = "img_${image.id}",
+                    kind = AttachmentKind.IMAGE,
+                    uri = image.uri,
+                    noteId = note.note.id,
+                    noteTitle = note.note.title
+                )
+            )
+        }
+        notes.forEach { nwc ->
+            AUDIO_LINK_REGEX.findAll(nwc.note.content).forEachIndexed { index, match ->
+                items.add(
+                    AttachmentItem(
+                        key = "audio_${nwc.note.id}_$index",
+                        kind = AttachmentKind.AUDIO,
+                        uri = match.groupValues[1],
+                        noteId = nwc.note.id,
+                        noteTitle = nwc.note.title
+                    )
+                )
+            }
+        }
+        items
+    }
+
+    /**
+     * 收集所有被引用的附件文件名 (含回收站笔记)。
+     * 用文件名而不是完整路径匹配, 因为相册图片是 content:// (无法反查路径),
+     * 而拍照/涂鸦/分享图片在应用私有目录, 文件名由本应用生成, 足以判重。
+     */
+    suspend fun collectReferencedAttachmentNames(): Set<String> {
+        val names = HashSet<String>()
+        noteImageDao.getAllOnce().forEach { image ->
+            Uri.parse(image.uri).lastPathSegment?.let { names.add(it) }
+        }
+        noteDao.getAllOnceIncludingDeleted().forEach { note ->
+            AUDIO_LINK_REGEX.findAll(note.content).forEach { match ->
+                Uri.parse(match.groupValues[1]).lastPathSegment?.let { names.add(it) }
+            }
+        }
+        return names
+    }
 
     /**
      * 给所有缺少 sync_id 的笔记/分类补 UUID。

@@ -29,6 +29,9 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.NoteAdd
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -122,7 +125,9 @@ fun NotesListScreen(
     onOpenTodos: () -> Unit,
     onOpenTemplates: () -> Unit,
     onOpenFlashcards: () -> Unit,
-    onOpenGraph: () -> Unit
+    onOpenGraph: () -> Unit,
+    onOpenAttachments: () -> Unit,
+    onOpenReview: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
@@ -385,6 +390,22 @@ fun NotesListScreen(
                                 onClick = {
                                     showMoreMenu = false
                                     onOpenGraph()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("附件中心") },
+                                leadingIcon = { Icon(Icons.Filled.AttachFile, contentDescription = "附件中心") },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onOpenAttachments()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("每日回顾") },
+                                leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = "每日回顾") },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onOpenReview()
                                 }
                             )
                         }

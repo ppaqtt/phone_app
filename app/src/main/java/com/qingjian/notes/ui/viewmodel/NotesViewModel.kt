@@ -5,12 +5,16 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.qingjian.notes.data.AttachmentItem
 import com.qingjian.notes.data.CategoryEntity
+import com.qingjian.notes.data.DEFAULT_COLOR
 import com.qingjian.notes.data.NoteEntity
 import com.qingjian.notes.data.NoteWithCategory
 import com.qingjian.notes.data.NoteWithCategoryAndImages
+import com.qingjian.notes.data.OrphanAttachmentScan
 import com.qingjian.notes.data.TagGroupEntity
 import com.qingjian.notes.repository.NotesRepository
+import com.qingjian.notes.util.AttachmentCleaner
 import com.qingjian.notes.util.BackupManager
 import com.qingjian.notes.util.BackupPayload
 import com.qingjian.notes.util.CategoryBackup
@@ -28,10 +32,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.random.Random
 
 enum class NoteSortOrder {
     UPDATED_DESC,    // 更新时间降序 (默认)
@@ -180,6 +189,31 @@ class NotesViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyList()
         )
+
+    // --- 附件中心 / 每日回顾 ------------------------------------------------
+
+    /** 附件中心列表 (图片 + 音频) */
+    val attachments: StateFlow<List<AttachmentItem>> = repository.observeAttachmentItems()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
+    private val _orphanScan = MutableStateFlow<OrphanAttachmentScan?>(null)
+    val orphanScan: StateFlow<OrphanAttachmentScan?> = _orphanScan.asStateFlow()
+
+    private val _scanningOrphans = MutableStateFlow(false)
+    val scanningOrphans: StateFlow<Boolean> = _scanningOrphans.asStateFlow()
+
+    private val _cleanupResult = MutableStateFlow<Int?>(null)
+    val cleanupResult: StateFlow<Int?> = _cleanupResult.asStateFlow()
+
+    private val _reviewNotes = MutableStateFlow<List<NoteEntity>>(emptyList())
+    val reviewNotes: StateFlow<List<NoteEntity>> = _reviewNotes.asStateFlow()
+
+    private val _reviewLoading = MutableStateFlow(false)
+    val reviewLoading: StateFlow<Boolean> = _reviewLoading.asStateFlow()
 
     // --- F13: 统计 --------------------------------------------------------
 
@@ -873,6 +907,167 @@ class NotesViewModel(
         context.contentResolver.openOutputStream(targetUri, "wt")?.use { output ->
             com.qingjian.notes.util.StaticSiteExporter.export(output, siteTitle, notes)
         } ?: throw IllegalStateException("无法写入目标文件")
+    }
+
+    // --- 附件中心 ---------------------------------------------------------
+
+    /** 扫描应用私有目录, 找出没有被任何笔记 (含回收站) 引用的文件 */
+    fun scanOrphanAttachments(context: Context) {
+        viewModelScope.launch {
+            _scanningOrphans.value = true
+            runCatching {
+                val referenced = repository.collectReferencedAttachmentNames()
+                withContext(Dispatchers.IO) {
+                    AttachmentCleaner.scan(context.applicationContext, referenced)
+                }
+            }.onSuccess { _orphanScan.value = it }
+                .onFailure { Timber.tag("NotesViewModel").w(it, "scan orphans failed") }
+            _scanningOrphans.value = false
+        }
+    }
+
+    /** 删除扫描到的无引用附件, 结果通过 [cleanupResult] 回传 */
+    fun deleteOrphanAttachments() {
+        val files = _orphanScan.value?.files ?: return
+        launchSafe("deleteOrphanAttachments") {
+            val deleted = withContext(Dispatchers.IO) { AttachmentCleaner.delete(files) }
+            Timber.tag("NotesViewModel").i("deleted $deleted orphan attachments")
+            _orphanScan.value = OrphanAttachmentScan()
+            _cleanupResult.value = deleted
+        }
+    }
+
+    fun consumeCleanupResult() {
+        _cleanupResult.value = null
+    }
+
+    // --- 每日回顾 / 随机漫游 -----------------------------------------------
+
+    /**
+     * 每天推送 [limit] 条"很久没看"的旧笔记。
+     * 权重 = 距上次查看 (或创建) 的天数, 越久权重越高; 已打「归档」标签的排除。
+     * 不足 [limit] 条时放宽到全部未删除笔记, 保证入口永远有内容。
+     */
+    fun refreshDailyReview(limit: Int = 3) {
+        viewModelScope.launch {
+            _reviewLoading.value = true
+            runCatching {
+                val all = repository.getAllNotesForSync()
+                pickReviewNotes(all, limit)
+            }.onSuccess { _reviewNotes.value = it }
+                .onFailure { Timber.tag("NotesViewModel").w(it, "refresh review failed") }
+            _reviewLoading.value = false
+        }
+    }
+
+    private fun pickReviewNotes(all: List<NoteEntity>, limit: Int): List<NoteEntity> {
+        val now = System.currentTimeMillis()
+        val day = 24L * 60 * 60 * 1000
+        val active = all.filter { it.deletedAt == null && !noteTags(it).contains("归档") }
+        // 优先"创建满一天"的旧笔记; 不够时放宽到全部
+        val old = active.filter { it.createdAt < now - day }
+        val pool = if (old.size >= limit) old else active
+        val remaining = pool.toMutableList()
+        val picked = ArrayList<NoteEntity>(limit)
+        while (picked.size < limit && remaining.isNotEmpty()) {
+            val weights = remaining.map { note ->
+                val lastSeen = note.lastViewedAt ?: note.createdAt
+                val ageDays = ((now - lastSeen).coerceAtLeast(0L) / day).coerceIn(1L, 365L)
+                ageDays.toDouble()
+            }
+            val total = weights.sum()
+            var index = remaining.lastIndex
+            if (total > 0.0) {
+                var cursor = Random.nextDouble(total)
+                for (i in remaining.indices) {
+                    cursor -= weights[i]
+                    if (cursor <= 0.0) { index = i; break }
+                }
+            }
+            picked.add(remaining.removeAt(index))
+        }
+        return picked
+    }
+
+    private fun noteTags(note: NoteEntity): List<String> =
+        note.tags.split(",").map { it.trim() }.filter { it.isNotBlank() }
+
+    fun markViewed(id: Long) {
+        launchSafe("markViewed") { repository.markViewed(id) }
+    }
+
+    /** 归档 = 打上「归档」标签 (不删除, 可从标签页找回), 并从当前回顾列表移除 */
+    fun archiveReviewNote(note: NoteEntity) {
+        val tags = noteTags(note).toMutableList()
+        if (!tags.contains("归档")) tags.add("归档")
+        setTags(note.id, tags)
+        _reviewNotes.value = _reviewNotes.value.filterNot { it.id == note.id }
+    }
+
+    /** 给回顾中的笔记追加标签, 同步更新卡片上的标签展示 */
+    fun addTagFromReview(note: NoteEntity, tag: String) {
+        val trimmed = tag.trim()
+        if (trimmed.isEmpty()) return
+        val tags = noteTags(note).toMutableList()
+        if (!tags.contains(trimmed)) tags.add(trimmed)
+        setTags(note.id, tags)
+        _reviewNotes.value = _reviewNotes.value.map {
+            if (it.id == note.id) it.copy(tags = tags.joinToString(",")) else it
+        }
+    }
+
+    // --- 系统分享入口 -----------------------------------------------------
+
+    /** 分享内容 → 直接新建笔记, 返回新笔记 id */
+    suspend fun createNoteFromShare(
+        context: Context,
+        title: String,
+        content: String,
+        imageUris: List<String> = emptyList()
+    ): Long = saveNote(
+        context = context,
+        id = 0L,
+        title = title,
+        content = content,
+        categoryId = null,
+        tags = emptyList(),
+        isPinned = false,
+        color = DEFAULT_COLOR,
+        imageUris = imageUris
+    )
+
+    /**
+     * 分享内容 → 追加到今天的日记。
+     * 日记约定: 标题 "日记 yyyy-MM-dd", 标签 "日记"; 找不到就新建。
+     */
+    suspend fun appendToDailyJournal(context: Context, text: String): Long {
+        val dateText = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val journalTitle = "日记 $dateText"
+        val all = repository.getAllNotesForSync()
+        val existing = all.firstOrNull { it.title == journalTitle }
+            ?: all.firstOrNull {
+                noteTags(it).contains("日记") &&
+                    SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                        .format(Date(it.createdAt)) == dateText
+            }
+        if (existing != null) {
+            val merged = listOf(existing.content.trimEnd(), text.trim())
+                .filter { it.isNotEmpty() }
+                .joinToString("\n\n")
+            repository.saveNote(existing.copy(content = merged))
+            NotesAppWidget.requestRefresh(context)
+            return existing.id
+        }
+        return saveNote(
+            context = context,
+            id = 0L,
+            title = journalTitle,
+            content = text,
+            categoryId = null,
+            tags = listOf("日记"),
+            isPinned = false,
+            color = DEFAULT_COLOR
+        )
     }
 }
 

@@ -41,7 +41,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     // 修复: v20 → v21: 重建 sync_config 表, 修正 updated_at DEFAULT 0 + index 缺 UNIQUE
     // 修复: v21 → v22: 重建 user_note_templates 表, 修正 tags 列缺少 DEFAULT ''; note_comments.created_at 补 DEFAULT 0
     // 闪卡: v22 → v23: notes/categories 增加 sync_id (WebDAV 同步), 新增 flash_cards 表
-    version = 23,
+    // 每日回顾: v23 → v24: notes 增加 last_viewed_at 字段 + 索引
+    version = 24,
     // P110-FIX: 移除所有 AutoMigration, 改用手动 Migration。
     // 原因: AutoMigration 需要历史 schema JSON (5.json/6.json/7.json/8.json)
     // 做对比验证, 但项目首次 build 时这些文件不存在, 编译会失败。
@@ -844,6 +845,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v23 → v24: 笔记最近查看时间 (每日回顾加权)。
+         */
+        private val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `notes` ADD COLUMN `last_viewed_at` INTEGER DEFAULT NULL")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_last_viewed_at` ON `notes` (`last_viewed_at`)")
+            }
+        }
+
+        /**
+         * v24 → v23: 降级时移除索引 (保留列)。
+         */
+        private val MIGRATION_24_23 = object : Migration(24, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS `index_notes_last_viewed_at`")
+            }
+        }
+
         private fun build(context: Context): AppDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
@@ -861,6 +881,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_18_19, MIGRATION_19_18, MIGRATION_19_20,
                     MIGRATION_20_21, MIGRATION_21_22,
                     MIGRATION_22_23, MIGRATION_23_22,
+                    MIGRATION_23_24, MIGRATION_24_23,
                     MIGRATION_14_13, MIGRATION_13_12, MIGRATION_12_11,
                     MIGRATION_11_10, MIGRATION_10_9
                 )

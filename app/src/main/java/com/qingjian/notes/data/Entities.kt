@@ -38,7 +38,8 @@ const val DEFAULT_COLOR: Int = 0xFFFFFFFF.toInt()
         Index("reminder_time"),
         Index("priority"),
         Index("created_at"),
-        Index("is_archived")
+        Index("is_archived"),
+        Index("last_viewed_at")
     ]
 )
 data class NoteEntity(
@@ -129,6 +130,13 @@ data class NoteEntity(
     /** 功能: 笔记归档。true 时主列表默认隐藏, 仅在归档筛选下显示。 */
     @ColumnInfo(name = "is_archived", defaultValue = "0")
     val isArchived: Boolean = false,
+
+    /**
+     * 最近一次打开笔记的时间 (每日回顾的加权依据)。
+     * null = 从未打开过。
+     */
+    @ColumnInfo(name = "last_viewed_at", defaultValue = "NULL")
+    val lastViewedAt: Long? = null,
 
     /**
      * WebDAV 同步标识: 跨设备唯一且稳定的 UUID, 首次同步时补齐。

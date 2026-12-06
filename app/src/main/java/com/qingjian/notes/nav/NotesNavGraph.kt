@@ -15,13 +15,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.qingjian.notes.NotesApplication
+import com.qingjian.notes.share.SharedContent
+import com.qingjian.notes.ui.screens.AttachmentsScreen
 import com.qingjian.notes.ui.screens.BacklinkGraphScreen
 import com.qingjian.notes.ui.screens.CategoriesScreen
+import com.qingjian.notes.ui.screens.DailyReviewScreen
 import com.qingjian.notes.ui.screens.FlashcardsScreen
 import com.qingjian.notes.ui.screens.NoteEditScreen
 import com.qingjian.notes.ui.screens.NotesListScreen
 import com.qingjian.notes.ui.screens.SearchScreen
 import com.qingjian.notes.ui.screens.SettingsScreen
+import com.qingjian.notes.ui.screens.ShareReceiveScreen
 import com.qingjian.notes.ui.screens.StatsScreen
 import com.qingjian.notes.ui.screens.TagsScreen
 import com.qingjian.notes.ui.screens.TemplateGalleryScreen
@@ -44,13 +48,13 @@ object Routes {
     const val STATS = "stats"
     // 待办任务
     const val TODOS = "todos"
-    // 模板库 / 闪卡复习 / 双链图谱
+    // 模板库 / 闪卡复习 / 双链图谱 / 附件中心 / 每日回顾 / 分享落地
     const val TEMPLATES = "templates"
     const val FLASHCARDS = "flashcards"
     const val GRAPH = "graph"
-
-    // 知识图谱 (双链关系图)
-    const val GRAPH = "graph"
+    const val ATTACHMENTS = "attachments"
+    const val REVIEW = "review"
+    const val SHARE = "share"
 
     fun edit(noteId: Long) = "edit/$noteId"
 }
@@ -58,11 +62,16 @@ object Routes {
 @Composable
 fun NotesNavGraph(
     viewModel: NotesViewModel,
-    widgetIntent: WidgetIntent? = null
+    widgetIntent: WidgetIntent? = null,
+    sharedContent: SharedContent? = null,
+    onShareConsumed: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // NavHost 的 destination lambda 只在建图时捕获一次参数, 用 rememberUpdatedState
+    // 保证分享内容变化时 ShareReceiveScreen 能读到最新值。
+    val currentSharedContent = androidx.compose.runtime.rememberUpdatedState(sharedContent)
     val repository = remember {
         (context.applicationContext as NotesApplication).repository
     }
@@ -86,6 +95,13 @@ fun NotesNavGraph(
                 navController.navigate(Routes.STATS) { launchSingleTop = true }
             }
             null -> Unit
+        }
+    }
+
+    // v12: 系统分享 / 划词分享进入时跳到分享落地页
+    androidx.compose.runtime.LaunchedEffect(sharedContent) {
+        if (sharedContent != null) {
+            navController.navigate(Routes.SHARE) { launchSingleTop = true }
         }
     }
 
@@ -144,7 +160,9 @@ fun NotesNavGraph(
                 onOpenTodos = { navController.navigate(Routes.TODOS) { launchSingleTop = true } },
                 onOpenTemplates = { navController.navigate(Routes.TEMPLATES) { launchSingleTop = true } },
                 onOpenFlashcards = { navController.navigate(Routes.FLASHCARDS) { launchSingleTop = true } },
-                onOpenGraph = { navController.navigate(Routes.GRAPH) { launchSingleTop = true } }
+                onOpenGraph = { navController.navigate(Routes.GRAPH) { launchSingleTop = true } },
+                onOpenAttachments = { navController.navigate(Routes.ATTACHMENTS) { launchSingleTop = true } },
+                onOpenReview = { navController.navigate(Routes.REVIEW) { launchSingleTop = true } }
             )
         }
         composable(
@@ -235,6 +253,43 @@ fun NotesNavGraph(
                     navController.navigate(Routes.edit(id)) { launchSingleTop = true }
                 }
             )
+        }
+        // v12: 附件中心
+        composable(Routes.ATTACHMENTS) {
+            AttachmentsScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onOpenNote = { id -> navController.navigate(Routes.edit(id)) { launchSingleTop = true } }
+            )
+        }
+        // v12: 每日回顾 / 随机漫游
+        composable(Routes.REVIEW) {
+            DailyReviewScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onOpenNote = { id -> navController.navigate(Routes.edit(id)) { launchSingleTop = true } }
+            )
+        }
+        // v12: 系统分享 / 划词分享落地页
+        composable(Routes.SHARE) {
+            val content = currentSharedContent.value
+            if (content != null) {
+                ShareReceiveScreen(
+                    content = content,
+                    viewModel = viewModel,
+                    onClose = {
+                        onShareConsumed()
+                        navController.popBackStack()
+                    },
+                    onOpenNote = { id ->
+                        onShareConsumed()
+                        navController.navigate(Routes.edit(id)) {
+                            launchSingleTop = true
+                            popUpTo(Routes.SHARE) { inclusive = true }
+                        }
+                    }
+                )
+            }
         }
     }
 }

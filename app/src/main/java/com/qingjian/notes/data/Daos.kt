@@ -322,6 +322,10 @@ interface NoteDao {
     @Query("UPDATE notes SET sync_id = :syncId WHERE id = :id")
     suspend fun setSyncId(id: Long, syncId: String)
 
+    /** 打开笔记时更新最近查看时间 (每日回顾加权) */
+    @Query("UPDATE notes SET last_viewed_at = :timestamp WHERE id = :id")
+    suspend fun markViewed(id: Long, timestamp: Long = System.currentTimeMillis())
+
     /** 双链图谱只关心 id / 标题 / 正文 */
     @Query("SELECT id, title, content FROM notes WHERE deleted_at IS NULL ORDER BY updated_at DESC")
     suspend fun getLinkRows(): List<NoteLinkRow>
@@ -447,6 +451,10 @@ interface NoteImageDao {
 
     @Query("SELECT * FROM note_images WHERE noteId = :noteId ORDER BY position ASC")
     fun observeByNote(noteId: Long): Flow<List<NoteImageEntity>>
+
+    /** 附件中心 —— 全库图片附件 (响应式) */
+    @Query("SELECT * FROM note_images ORDER BY noteId ASC, position ASC")
+    fun observeAllImages(): Flow<List<NoteImageEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(image: NoteImageEntity): Long

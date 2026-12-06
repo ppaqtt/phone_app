@@ -47,6 +47,8 @@ data class NoteBackup(
     val reminderRepeat: String? = null,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
+    /** v2: 最近查看时间 (每日回顾用) */
+    val lastViewedAt: Long? = null,
     /** v2: 软删除时间戳, 作为跨设备删除墓碑 */
     val deletedAt: Long? = null,
     /** v2: 笔记的跨设备唯一标识 */

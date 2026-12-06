@@ -190,6 +190,7 @@ object BackupManager {
                     reminderRepeat = it.reminderRepeat,
                     createdAt = it.createdAt,
                     updatedAt = it.updatedAt,
+                    lastViewedAt = it.lastViewedAt,
                     deletedAt = it.deletedAt,
                     syncId = it.syncId,
                     categorySyncId = it.categoryId?.let { id -> catSyncById[id] }
